@@ -4,15 +4,17 @@ import BrandLogo from "../Common/BrandLogo";
 import LanguageSwitcher from "../Common/LanguageSwitcher";
 import BookIcon from "../Common/BookIcon";
 import "./Welcome.css";
+import { useNavigate } from "react-router";
 
 function Welcome() {
+  const navigate = useNavigate();
   const [activeSlide, setActiveSlide] = useState(0);
   const [language, setLanguage] = useState("en");
 
   const isArabic = language === "ar";
 
   const handleGetStarted = () => {
-    console.log("Navigate to Login");
+    navigate("/login")
   };
 
   return (

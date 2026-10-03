@@ -1,0 +1,11 @@
+.chat-page {
+  min-height: 100vh;
+  padding: 40px;
+}
+
+.chat-page h1 {
+  margin: 0;
+  color: #061F42;
+  font-size: 32px;
+  font-weight: 500;
+}
