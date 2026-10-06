@@ -1,21 +1,23 @@
+import './LanguageSwitcher.css';
+
 function LanguageSwitcher({ language, setLanguage }) {
+  const toggleLanguage = () => {
+    const newLanguage = language === 'en' ? 'ar' : 'en';
+
+    console.log('CURRENT:', language);
+    console.log('CHANGING TO:', newLanguage);
+
+    setLanguage(newLanguage);
+  };
+
   return (
-    <div className="language-switcher">
-      <button
-        type="button"
-        className={`language-option ${language === "ar" ? "active" : ""}`}
-        onClick={() => setLanguage("ar")}
-      >
-        عربي
-      </button>
-      <button
-        type="button"
-        className={`language-option ${language === "en" ? "active" : ""}`}
-        onClick={() => setLanguage("en")}
-      >
-        EN
-      </button>
-    </div>
+    <button
+      type="button"
+      className="language-switcher"
+      onClick={toggleLanguage}
+    >
+      {language === 'en' ? 'عربي' : 'EN'}
+    </button>
   );
 }
 

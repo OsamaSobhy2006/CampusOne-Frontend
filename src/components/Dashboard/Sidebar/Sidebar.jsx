@@ -1,4 +1,4 @@
-import { NavLink } from "react-router";
+import { NavLink } from 'react-router';
 import {
   Home,
   Megaphone,
@@ -14,106 +14,96 @@ import {
   MessageSquare,
   Sparkles,
   Settings,
-} from "lucide-react";
-import LanguageSwitcher from "../../Common/LanguageSwitcher";
-import "./Sidebar.css";
+} from 'lucide-react';
+import './Sidebar.css';
 
 const navigationItems = [
   {
-    key: "home",
-    path: "/home",
+    name: 'Home',
+    path: '/home',
     icon: Home,
-    en: "Home",
-    ar: "الرئيسية",
   },
   {
-    key: "announcements",
-    path: "/announcements",
+    name: 'Announcements',
+    path: '/announcements',
     icon: Megaphone,
-    en: "Announcements",
-    ar: "الإعلانات",
   },
   {
-    key: "events",
-    path: "/events",
+    name: 'Events',
+    path: '/events',
     icon: CalendarDays,
-    en: "Events",
-    ar: "الفعاليات",
   },
   {
-    key: "clubs",
-    path: "/clubs",
+    name: 'Clubs',
+    path: '/clubs',
     icon: UsersRound,
-    en: "Clubs",
-    ar: "النوادي",
   },
   {
-    key: "study-groups",
-    path: "/study-groups",
+    name: 'Study Groups',
+    path: '/study-groups',
     icon: UserRoundPlus,
-    en: "Study Groups",
-    ar: "مجموعات الدراسة",
   },
   {
-    key: "library",
-    path: "/library",
+    name: 'Library',
+    path: '/library',
     icon: BookOpen,
-    en: "Library",
-    ar: "المكتبة",
   },
   {
-    key: "sales",
-    path: "/sales",
+    name: 'Marketplace',
+    path: '/sales',
     icon: ShoppingCart,
-    en: "Marketplace",
-    ar: "المبيعات",
   },
   {
-    key: "lost-found",
-    path: "/lost-found",
+    name: 'Lost & Found',
+    path: '/lost-found',
     icon: Search,
-    en: "Lost & Found",
-    ar: "المفقودات والموجودات",
   },
   {
-    key: "university-services",
-    path: "/university-services",
+    name: 'University Services',
+    path: '/university-services',
     icon: University,
-    en: "University Services",
-    ar: "خدمات الجامعة",
   },
   {
-    key: "campus-map",
-    path: "/campus-map",
+    name: 'Campus Map',
+    path: '/campus-map',
     icon: Map,
-    en: "Campus Map",
-    ar: "خريطة الحرم",
   },
   {
-    key: "emergency",
-    path: "/emergency",
+    name: 'Emergency / SOS',
+    path: '/emergency',
     icon: ShieldCheck,
-    en: "Emergency / SOS",
-    ar: "الطوارئ / SOS",
   },
   {
-    key: "chat",
-    path: "/chat",
+    name: 'Chat',
+    path: '/chat',
     icon: MessageSquare,
-    en: "Chat",
-    ar: "المحادثات",
   },
   {
-    key: "ai-assistant",
-    path: "/ai-assistant",
+    name: 'AI Assistant',
+    path: '/ai-assistant',
     icon: Sparkles,
-    en: "AI Assistant",
-    ar: "المساعد الذكي",
   },
 ];
 
-function Sidebar({ language, setLanguage }) {
-  const isArabic = language === "ar";
+function Sidebar({ language }) {
+  const isArabic = language === 'ar';
+
+  const arabicNames = {
+    Home: 'الرئيسية',
+    Announcements: 'الإعلانات',
+    Events: 'الفعاليات',
+    Clubs: 'النوادي',
+    'Study Groups': 'مجموعات الدراسة',
+    Library: 'المكتبة',
+    'Marketplace': ' المبيعات',
+    'Lost & Found': 'المفقودات والموجودات',
+    'University Services': 'خدمات الجامعة',
+    'Campus Map': 'خريطة الحرم',
+    'Emergency / SOS': 'الطوارئ / SOS',
+    Chat: 'المحادثات',
+    'AI Assistant': 'المساعد الذكي',
+    Settings: 'الإعدادات',
+  };
 
   return (
     <aside className="sidebar">
@@ -146,13 +136,6 @@ function Sidebar({ language, setLanguage }) {
         </div>
       </div>
 
-      <div className="sidebar-language">
-        <LanguageSwitcher
-          language={language}
-          setLanguage={setLanguage}
-        />
-      </div>
-
       <nav className="sidebar-navigation">
         {navigationItems.map((item) => {
           const Icon = item.icon;
@@ -162,7 +145,7 @@ function Sidebar({ language, setLanguage }) {
               key={item.path}
               to={item.path}
               className={({ isActive }) =>
-                `sidebar-link ${isActive ? "active" : ""}`
+                `sidebar-link ${isActive ? 'active' : ''}`
               }
             >
               <Icon
@@ -172,7 +155,7 @@ function Sidebar({ language, setLanguage }) {
               />
 
               <span className="sidebar-link-text">
-                {isArabic ? item.ar : item.en}
+                {isArabic ? arabicNames[item.name] : item.name}
               </span>
             </NavLink>
           );
@@ -183,7 +166,7 @@ function Sidebar({ language, setLanguage }) {
         <NavLink
           to="/settings"
           className={({ isActive }) =>
-            `sidebar-link ${isActive ? "active" : ""}`
+            `sidebar-link ${isActive ? 'active' : ''}`
           }
         >
           <Settings
@@ -193,7 +176,7 @@ function Sidebar({ language, setLanguage }) {
           />
 
           <span className="sidebar-link-text">
-            {isArabic ? "الإعدادات" : "Settings"}
+            {isArabic ? 'الإعدادات' : 'Settings'}
           </span>
         </NavLink>
       </div>
