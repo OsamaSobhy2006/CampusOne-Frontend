@@ -1,11 +1,80 @@
-.study-groups-page {
-  min-height: 100vh;
-  padding: 40px;
+.groups-list-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
 }
 
-.study-groups-page h1 {
-  margin: 0;
-  color: #061F42;
-  font-size: 32px;
+.study-group-card {
+  background: #ffffff;
+  border: 1px solid #E8EDF5;
+  border-radius: 12px;
+  padding: 18px;
+}
+
+.group-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.group-icon {
+  width: 38px;
+  height: 38px;
+  background: #E8F0FE;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.group-status {
+  background: #E6F8F0;
+  color: #10B981;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 12px;
+}
+
+.study-group-card h3 {
+  margin: 0 0 4px 0;
+  font-size: 15px;
+  color: #19345D;
+}
+
+.group-subject {
+  margin: 0 0 16px 0;
+  font-size: 12px;
+  color: #7E91B3;
+}
+
+.group-card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 12px;
+  border-top: 1px solid #F3F6FC;
+}
+
+.group-card-footer span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #7E91B3;
+}
+
+.chat-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #3979E9;
+  color: white;
+  border: none;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 11px;
   font-weight: 500;
+  cursor: pointer;
 }

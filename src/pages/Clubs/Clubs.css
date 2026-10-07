@@ -1,11 +1,67 @@
-.clubs-page {
-  min-height: 100vh;
-  padding: 40px;
+.clubs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 20px;
 }
 
-.clubs-page h1 {
-  margin: 0;
-  color: #061F42;
-  font-size: 32px;
-  font-weight: 500;
+.club-card {
+  background: #ffffff;
+  border: 1px solid #E8EDF5;
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.club-avatar {
+  width: 50px;
+  height: 50px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+.club-card h3 {
+  margin: 0 0 4px 0;
+  font-size: 15px;
+  color: #19345D;
+}
+
+.club-members {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: #7E91B3;
+  margin-bottom: 10px;
+}
+
+.club-card p {
+  font-size: 12px;
+  color: #5A6A85;
+  margin: 0 0 16px 0;
+  line-height: 1.4;
+}
+
+.join-btn {
+  width: 100%;
+  margin-top: auto;
+  background: #F3F6FC;
+  color: #19345D;
+  border: none;
+  padding: 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.join-btn:hover {
+  background: #3979E9;
+  color: #ffffff;
 }

@@ -1,8 +1,11 @@
-import { BrowserRouter, Route, Routes } from 'react-router';
-import './App.css';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+
 import Welcome from './components/Welcome/Welcome';
 import Login from './components/Login/Login';
 import ForgotPassword from './components/ForgetPassword/ForgetPassword';
+
+import Dashboard from './components/Dashboard/DashboardLayout';
+
 import Home from './pages/Home/Home';
 import Announcements from './pages/Announcements/Announcements';
 import Events from './pages/Events/Events';
@@ -17,8 +20,6 @@ import Emergency from './pages/Emergency/Emergency';
 import Chat from './pages/Chat/Chat';
 import AIAssistant from './pages/AIAssistant/AIAssistant';
 import Settings from './pages/Settings/Settings';
-import Dashboard from './components/Dashboard/DashboardLayout';
-
 
 function App() {
   return (
@@ -29,6 +30,7 @@ function App() {
         <Route path="/forget-password" element={<ForgotPassword />} />
 
         <Route element={<Dashboard />}>
+          <Route index element={<Navigate to="/home" replace />} />
           <Route path="/home" element={<Home />} />
           <Route path="/announcements" element={<Announcements />} />
           <Route path="/events" element={<Events />} />

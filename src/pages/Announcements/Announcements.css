@@ -1,11 +1,133 @@
-.announcements-page {
-  min-height: 100vh;
-  padding: 40px;
+.page-container {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
-.announcements-page h1 {
+.page-header h1 {
   margin: 0;
-  color: #061F42;
-  font-size: 32px;
-  font-weight: 500;
+  font-size: 22px;
+  color: #19345D;
+}
+
+.page-header p {
+  margin: 4px 0 0;
+  color: #7E91B3;
+  font-size: 13px;
+}
+
+.page-controls {
+  display: flex;
+  gap: 12px;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #ffffff;
+  border: 1px solid #E8EDF5;
+  border-radius: 8px;
+  padding: 8px 14px;
+  flex: 1;
+  max-width: 360px;
+  color: #7E91B3;
+}
+
+.search-box input {
+  border: none;
+  outline: none;
+  width: 100%;
+  font-size: 13px;
+}
+
+.filter-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #ffffff;
+  border: 1px solid #E8EDF5;
+  padding: 8px 16px;
+  border-radius: 8px;
+  color: #19345D;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.announcements-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.announcement-card {
+  background: #ffffff;
+  border: 1px solid #E8EDF5;
+  border-radius: 12px;
+  padding: 20px;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.announcement-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+}
+
+.announcement-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.category-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.category-tag.red {
+  background: #FFE8EC;
+  color: #FF3F68;
+}
+
+.category-tag.orange {
+  background: #FFF0E6;
+  color: #FF9F43;
+}
+
+.category-tag.green {
+  background: #E6F8F0;
+  color: #10B981;
+}
+
+.category-tag.blue {
+  background: #E8F0FE;
+  color: #3979E9;
+}
+
+.announcement-date {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #7E91B3;
+}
+
+.announcement-card h3 {
+  margin: 0 0 8px 0;
+  font-size: 16px;
+  color: #19345D;
+}
+
+.announcement-card p {
+  margin: 0;
+  font-size: 13px;
+  color: #5A6A85;
+  line-height: 1.5;
 }
