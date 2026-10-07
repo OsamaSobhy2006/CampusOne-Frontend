@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import './Home.css';
 import { 
   Sparkles, ShieldAlert, HelpCircle, Users, 
@@ -15,7 +15,6 @@ const Home = () => {
   return (
     <div className="home-container">
       
-      {/* 1. Header Banner */}
       <div className="welcome-banner">
         <div className="banner-content">
           <div className="welcome-badge">Welcome</div>
@@ -32,7 +31,6 @@ const Home = () => {
         </div>
       </div>
 
-      {/* 2. Quick Services */}
       <div className="section-header">
         <h2>Quick Services</h2>
       </div>
@@ -63,9 +61,7 @@ const Home = () => {
         </Link>
       </div>
 
-      {/* 3. Grid Row: Announcements & Events */}
       <div className="grid-two-columns">
-        {/* Latest Announcements */}
         <div className="dashboard-card">
           <div className="card-header">
             <h3>Latest Announcements</h3>
@@ -99,7 +95,6 @@ const Home = () => {
           </div>
         </div>
 
-        {/* Upcoming Events */}
         <div className="dashboard-card">
           <div className="card-header">
             <h3>Upcoming Events</h3>
@@ -140,9 +135,7 @@ const Home = () => {
         </div>
       </div>
 
-      {/* 4. Grid Row: Study Groups & Quick Links */}
       <div className="grid-two-columns">
-        {/* My Study Groups */}
         <div className="dashboard-card">
           <div className="card-header">
             <h3>My Study Groups</h3>
@@ -183,7 +176,6 @@ const Home = () => {
           </Link>
         </div>
 
-        {/* Quick Links */}
         <div className="dashboard-card">
           <div className="card-header">
             <h3>Quick Links</h3>
@@ -221,7 +213,6 @@ const Home = () => {
         </div>
       </div>
 
-      {/* 5. Recommended for You */}
       <div className="dashboard-card">
         <div className="card-header">
           <h3>Recommended for You</h3>

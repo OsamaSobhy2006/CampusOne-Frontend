@@ -1,5 +1,5 @@
 import './Events.css';
-import { MapPin, Clock, Plus } from 'lucide-react';
+import { MapPin, Clock } from 'lucide-react';
 
 import webDevImg from '../../assets/image-1.png'; 
 import aiConfImg from '../../assets/image-2.png';
@@ -73,9 +73,6 @@ const Events = () => {
           <h1>Upcoming Events</h1>
           <p>Discover workshops, conferences, and student activities.</p>
         </div>
-        <button className="primary-btn">
-          <Plus size={16} /> Create Event
-        </button>
       </div>
 
       <div className="events-cards-grid">

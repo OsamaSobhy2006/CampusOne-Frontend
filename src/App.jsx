@@ -1,11 +1,8 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-
+import { BrowserRouter, Routes, Route } from 'react-router';
 import Welcome from './components/Welcome/Welcome';
 import Login from './components/Login/Login';
 import ForgotPassword from './components/ForgetPassword/ForgetPassword';
-
 import Dashboard from './components/Dashboard/DashboardLayout';
-
 import Home from './pages/Home/Home';
 import Announcements from './pages/Announcements/Announcements';
 import Events from './pages/Events/Events';
@@ -26,11 +23,11 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Welcome />} />
+        <Route path="/welcome" element={<Welcome />} />
         <Route path="/login" element={<Login />} />
         <Route path="/forget-password" element={<ForgotPassword />} />
 
         <Route element={<Dashboard />}>
-          <Route index element={<Navigate to="/home" replace />} />
           <Route path="/home" element={<Home />} />
           <Route path="/announcements" element={<Announcements />} />
           <Route path="/events" element={<Events />} />

@@ -1,5 +1,5 @@
 import './Clubs.css';
-import { Users, Plus, Award } from 'lucide-react';
+import { Users, Award } from 'lucide-react';
 
 const clubsData = [
   {
@@ -44,9 +44,6 @@ const Clubs = () => {
           <h1>Student Clubs</h1>
           <p>Join campus clubs, participate in activities, and expand your network.</p>
         </div>
-        <button className="primary-btn">
-          <Plus size={16} /> Create New Club
-        </button>
       </div>
 
       <div className="clubs-grid">
