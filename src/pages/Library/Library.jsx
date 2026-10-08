@@ -10,9 +10,12 @@ import {
   BookMarked,
   FileText,
 } from "lucide-react";
-
-import heroImage from "../../assets/library-hero-image.jpg";
 import "./Library.css";
+
+/* Swap this for a local image if you prefer, e.g.
+   import heroImage from "../../assets/library-hero.jpg"; */
+const HERO_IMAGE =
+  "https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=1600&q=80";
 
 const featuredBooks = [
   { id: 1, title: "Clean Code", author: "Robert C. Martin", cover: "navy" },
@@ -31,6 +34,7 @@ const featuredBooks = [
   { id: 4, title: "Computer Networks", author: "James Kurose", cover: "ocean" },
 ];
 
+/* Add a `to` path to each item and use your router's <Link> if you want real navigation. */
 const quickAccessItems = [
   {
     id: "e-resources",
@@ -90,18 +94,15 @@ function LibraryHero() {
   return (
     <section
       className="lib-hero"
-      style={{ backgroundImage: `url(${heroImage})` }}
+      style={{ backgroundImage: `url(${HERO_IMAGE})` }}
     >
       <div className="lib-hero__overlay" />
-
       <div className="lib-hero__content">
         <div className="lib-hero__title-row">
-          <BookOpen size={18} className="lib-hero__icon" />
+          <BookOpen size={27} className="lib-hero__icon" />
           <h1 className="lib-hero__title">CampusOne Library</h1>
         </div>
-
         <p className="lib-hero__tagline">Explore. Learn. Grow.</p>
-
         <p className="lib-hero__desc">
           Access books, digital resources, and study materials to support your
           academic journey.
@@ -115,7 +116,7 @@ function LibraryHero() {
 function LibrarySearch({ value, onChange, onSubmit }) {
   return (
     <form className="lib-search" onSubmit={onSubmit} role="search">
-      <Search size={16} className="lib-search__icon" aria-hidden="true" />
+      <Search size={24} className="lib-search__icon" aria-hidden="true" />
       <input
         type="text"
         className="lib-search__input"
@@ -136,8 +137,8 @@ function SectionHeader({ title, onViewAll }) {
   return (
     <div className="lib-section__header">
       <h2 className="lib-section__title">{title}</h2>
-      <button type="button" className="lib-link " onClick={onViewAll}>
-        View All <ArrowRight size={12} />
+      <button type="button" className="lib-link" onClick={onViewAll}>
+        View All <ArrowRight size={18} className="lib-flip" />
       </button>
     </div>
   );
@@ -148,7 +149,7 @@ function BookCard({ book, onAction }) {
   return (
     <article className="lib-book">
       <div className={`lib-book__cover lib-book__cover--${book.cover}`}>
-        <BookOpen size={22} strokeWidth={1.75} />
+        <BookOpen size={33} strokeWidth={1.75} />
         <span className="lib-book__cover-title">{book.title}</span>
       </div>
       <h3 className="lib-book__title">{book.title}</h3>
@@ -183,7 +184,7 @@ function QuickAccess({ items, onNavigate }) {
     <section className="lib-card lib-quick">
       <h2 className="lib-section__title lib-quick__heading">
         Quick Access
-        <ArrowRight size={14} className="lib-quick__heading-arrow" />
+        <ArrowRight size={21} className="lib-quick__heading-arrow lib-flip" />
       </h2>
       <ul className="lib-quick__list">
         {items.map(({ id, label, icon: Icon, to }) => (
@@ -193,9 +194,9 @@ function QuickAccess({ items, onNavigate }) {
               className="lib-quick__item"
               onClick={() => onNavigate(to)}
             >
-              <Icon size={13} className="lib-quick__icon" />
+              <Icon size={20} className="lib-quick__icon" />
               <span className="lib-quick__label">{label}</span>
-              <ArrowRight size={12} className="lib-quick__arrow" />
+              <ArrowRight size={18} className="lib-quick__arrow lib-flip" />
             </button>
           </li>
         ))}
@@ -208,7 +209,7 @@ function QuickAccess({ items, onNavigate }) {
 function GoalsCard() {
   return (
     <aside className="lib-goals">
-      <Sparkles size={18} className="lib-goals__icon" />
+      <Sparkles size={27} className="lib-goals__icon" />
       <div>
         <h3 className="lib-goals__title">Small Steps. Big Goals.</h3>
         <p className="lib-goals__desc">
@@ -229,7 +230,7 @@ function ServiceCard({ service, onClick }) {
       onClick={() => onClick(service)}
     >
       <span className="lib-service__icon">
-        <Icon size={16} />
+        <Icon size={24} />
       </span>
       <span className="lib-service__title">{service.title}</span>
       <span className="lib-service__desc">{service.description}</span>
@@ -254,7 +255,7 @@ function LibraryServices({ services, onViewAll, onSelect }) {
 export default function Library() {
   const [query, setQuery] = useState("");
 
-  // Replace these handlers with navigation / API calls.
+  // Replace these handlers with real navigation / API calls.
   const handleSearch = (e) => {
     e.preventDefault();
     const q = query.trim();
@@ -263,44 +264,37 @@ export default function Library() {
   };
   const handleBookAction = (book) => console.log("Borrow / Read:", book.title);
   const handleViewAll = (section) => console.log("View all:", section);
-  const handleNavigate = (to) => console.log("Navigate to:", to); // navigate(to) from react router
+  const handleNavigate = (to) => console.log("Navigate to:", to); // e.g. navigate(to) from react-router
   const handleService = (service) => console.log("Service:", service.title);
 
   return (
-    <>
-      <div style={{ flex: 1, overflowY: "auto", margin: "10px 20px" }}>
-        <div className="lib-page">
-          <LibraryHero />
-          <LibrarySearch
-            value={query}
-            onChange={setQuery}
-            onSubmit={handleSearch}
+    <div className="lib-page">
+      <LibraryHero />
+      <LibrarySearch
+        value={query}
+        onChange={setQuery}
+        onSubmit={handleSearch}
+      />
+
+      <div className="lib-grid">
+        <div className="lib-grid__main">
+          <FeaturedBooks
+            books={featuredBooks}
+            onViewAll={() => handleViewAll("books")}
+            onAction={handleBookAction}
           />
+          <LibraryServices
+            services={libraryServices}
+            onViewAll={() => handleViewAll("services")}
+            onSelect={handleService}
+          />
+        </div>
 
-          <div className="lib-grid">
-            <div className="lib-grid__main">
-              <FeaturedBooks
-                books={featuredBooks}
-                onViewAll={() => handleViewAll("books")}
-                onAction={handleBookAction}
-              />
-              <LibraryServices
-                services={libraryServices}
-                onViewAll={() => handleViewAll("services")}
-                onSelect={handleService}
-              />
-            </div>
-
-            <div className="lib-grid__side">
-              <QuickAccess
-                items={quickAccessItems}
-                onNavigate={handleNavigate}
-              />
-              <GoalsCard />
-            </div>
-          </div>
+        <div className="lib-grid__side">
+          <QuickAccess items={quickAccessItems} onNavigate={handleNavigate} />
+          <GoalsCard />
         </div>
       </div>
-    </>
+    </div>
   );
 }

@@ -15,8 +15,12 @@ import {
   MessageSquare,
   Phone,
 } from "lucide-react";
-import heroImage from "../../assets/uni-services-image.jpg";
 import "./UniversityServices.css";
+
+/* Swap for a local image if you prefer, e.g.
+   import heroImage from "../../assets/services-hero.jpg"; */
+const HERO_IMAGE =
+  "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1600&q=80";
 
 const tabs = [
   "All Services",
@@ -27,6 +31,7 @@ const tabs = [
   "Support",
 ];
 
+/* `category` must match one of the tab names above (except "All Services"). */
 const services = [
   {
     id: "academic",
@@ -144,7 +149,7 @@ function PageHeader() {
   return (
     <header className="us-header">
       <div className="us-header__row">
-        <Landmark size={18} className="us-header__icon" />
+        <Landmark size={27} className="us-header__icon" />
         <h1 className="us-header__title">University Services</h1>
       </div>
       <p className="us-header__sub">
@@ -160,11 +165,11 @@ function Hero() {
   return (
     <section
       className="us-hero"
-      style={{ backgroundImage: `url(${heroImage})` }}
+      style={{ backgroundImage: `url(${HERO_IMAGE})` }}
     >
       <div className="us-hero__overlay" />
       <div className="us-hero__content">
-        <Landmark size={26} strokeWidth={1.75} />
+        <Landmark size={39} strokeWidth={1.75} />
         <h2 className="us-hero__title">Your University Services Hub</h2>
       </div>
     </section>
@@ -196,13 +201,13 @@ function ServiceCard({ service, onClick }) {
   return (
     <button type="button" className="us-card" onClick={() => onClick(service)}>
       <span className={`us-card__icon us-card__icon--${service.tone}`}>
-        <Icon size={16} />
+        <Icon size={24} />
       </span>
       <span className="us-card__text">
         <span className="us-card__title">{service.title}</span>
         <span className="us-card__desc">{service.description}</span>
       </span>
-      <ArrowRight size={13} className="us-card__arrow us-flip" />
+      <ArrowRight size={20} className="us-card__arrow us-flip" />
     </button>
   );
 }
@@ -216,11 +221,11 @@ export default function UniversityServices() {
       ? services
       : services.filter((s) => s.category === activeTab);
 
-  // Replace with your router navigate(service.to).
+  // Replace with your router's navigate(service.to).
   const handleService = (service) => console.log("Open service:", service.to);
 
   return (
-    <div className="us-page" style={{ margin: "0px 10px" }}>
+    <div className="us-page">
       <PageHeader />
       <Hero />
       <FilterTabs items={tabs} active={activeTab} onChange={setActiveTab} />

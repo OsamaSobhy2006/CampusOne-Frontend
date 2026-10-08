@@ -7,11 +7,11 @@
   --us-surface: #ffffff;
 
   width: 100%;
-  max-width: 1100px;
+  max-width: none;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 20px;
   color: var(--us-ink);
   box-sizing: border-box;
 }
@@ -33,14 +33,10 @@
 }
 
 /* ---------- Header ---------- */
-.us-header {
-  margin: 10px;
-}
-
 .us-header__row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 14px;
 }
 
 .us-header__icon {
@@ -49,23 +45,23 @@
 
 .us-header__title {
   margin: 0;
-  font-size: 22px;
+  font-size: 28.5px;
   font-weight: 500;
   line-height: 1.2;
 }
 
 .us-header__sub {
-  margin: 6px 0 0;
-  padding-inline-start: 28px;
-  font-size: 9px;
+  margin: 8px 0 0;
+  padding-inline-start: 39px;
+  font-size: 14px;
   color: #5d6785;
 }
 
 /* ---------- Hero ---------- */
 .us-hero {
   position: relative;
-  min-height: 124px;
-  border-radius: 12px;
+  min-height: 174px;
+  border-radius: 17px;
   overflow: hidden;
   background-color: #0e1b3a;
   background-size: cover;
@@ -83,13 +79,13 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 18px 22px;
+  gap: 20px;
+  padding: 25px 31px;
 }
 
 .us-hero__title {
   margin: 0;
-  font-size: 17px;
+  font-size: 23px;
   font-weight: 400;
 }
 
@@ -97,17 +93,17 @@
 .us-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 11px;
 }
 
 .us-tab {
-  height: 24px;
-  padding: 0 14px;
+  height: 34px;
+  padding: 0 20px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 11px;
   background: #edf0fb;
   color: #6b7699;
-  font-size: 7.5px;
+  font-size: 11.5px;
   font-weight: 500;
   transition: background 0.15s ease, color 0.15s ease;
 }
@@ -127,37 +123,37 @@
 .us-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 14px;
 }
 
 /* ---------- Service card ---------- */
 .us-card {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 58px;
-  padding: 10px 14px;
+  gap: 17px;
+  min-height: 81px;
+  padding: 14px 20px;
   text-align: start;
   color: var(--us-ink);
   background: var(--us-surface);
   border: 1px solid var(--us-border);
-  border-radius: 8px;
-  box-shadow: 0 1px 3px rgba(15, 29, 69, 0.04);
+  border-radius: 11px;
+  box-shadow: 0 1px 4px rgba(15, 29, 69, 0.04);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .us-card:hover {
   border-color: #c9cffa;
-  box-shadow: 0 4px 12px rgba(74, 91, 224, 0.1);
+  box-shadow: 0 6px 17px rgba(74, 91, 224, 0.1);
 }
 
 .us-card__icon {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 48px;
+  height: 48px;
   flex-shrink: 0;
-  border-radius: 8px;
+  border-radius: 11px;
 }
 
 .us-card__icon--pink {
@@ -190,16 +186,16 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
 
 .us-card__title {
-  font-size: 8px;
+  font-size: 12.5px;
   font-weight: 700;
 }
 
 .us-card__desc {
-  font-size: 6.5px;
+  font-size: 10px;
   line-height: 1.4;
   color: var(--us-muted);
 }
@@ -234,11 +230,11 @@
   }
 
   .us-header__title {
-    font-size: 20px;
+    font-size: 26.5px;
   }
 
   .us-hero__title {
-    font-size: 15px;
+    font-size: 21px;
   }
 }
 

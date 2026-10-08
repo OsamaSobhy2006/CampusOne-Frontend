@@ -206,7 +206,7 @@ function Hero() {
   return (
     <section className="lf-hero">
       <span className="lf-hero__badge">
-        <Search size={26} strokeWidth={2.25} />
+        <Search size={39} strokeWidth={2.25} />
       </span>
       <div className="lf-hero__text">
         <h1 className="lf-hero__title">Lost &amp; Found</h1>
@@ -222,7 +222,7 @@ function Hero() {
           Small items...
           <strong>Big stories!</strong>
         </p>
-        <Landmark size={44} strokeWidth={1.5} className="lf-hero__landmark" />
+        <Landmark size={66} strokeWidth={1.5} className="lf-hero__landmark" />
       </div>
     </section>
   );
@@ -241,7 +241,7 @@ function SearchPanel({
   return (
     <section className="lf-panel">
       <form className="lf-search" onSubmit={onSubmit} role="search">
-        <Search size={14} className="lf-search__icon" aria-hidden="true" />
+        <Search size={21} className="lf-search__icon" aria-hidden="true" />
         <input
           type="text"
           className="lf-search__input"
@@ -265,7 +265,7 @@ function SearchPanel({
               aria-pressed={tab === id}
               onClick={() => onTabChange(id)}
             >
-              {Icon && <Icon size={11} />}
+              {Icon && <Icon size={16} />}
               {label}
             </button>
           ))}
@@ -305,7 +305,7 @@ function ItemCard({ item, onDetails, onMenu }) {
           />
         ) : (
           <Icon
-            size={26}
+            size={39}
             strokeWidth={1.5}
             className="lf-item__fallback"
             aria-hidden="true"
@@ -325,15 +325,15 @@ function ItemCard({ item, onDetails, onMenu }) {
             aria-label={`More options for ${item.title}`}
             onClick={() => onMenu(item)}
           >
-            <MoreVertical size={13} />
+            <MoreVertical size={20} />
           </button>
         </div>
 
         <p className="lf-item__meta">
-          <MapPin size={9} /> {item.location}
+          <MapPin size={14} /> {item.location}
         </p>
         <p className="lf-item__meta">
-          <Calendar size={9} /> {formatDate(item.date)}
+          <Calendar size={14} /> {formatDate(item.date)}
         </p>
         <p className="lf-item__desc">{item.description}</p>
 
@@ -342,7 +342,7 @@ function ItemCard({ item, onDetails, onMenu }) {
           className="lf-item__btn"
           onClick={() => onDetails(item)}
         >
-          View Details <ArrowRight size={10} className="lf-flip" />
+          View Details <ArrowRight size={15} className="lf-flip" />
         </button>
       </div>
     </article>
@@ -358,7 +358,7 @@ function ItemsColumn({ title, items, limit, onViewAll, onDetails, onMenu }) {
           {title} {items.length}
         </h2>
         <button type="button" className="lf-link" onClick={onViewAll}>
-          View All <ArrowRight size={10} className="lf-flip" />
+          View All <ArrowRight size={15} className="lf-flip" />
         </button>
       </div>
 
@@ -385,7 +385,7 @@ function SideHeader({ title }) {
   return (
     <div className="lf-card__header">
       <h2 className="lf-card__title">{title}</h2>
-      <ArrowRight size={12} className="lf-side__arrow lf-flip" />
+      <ArrowRight size={18} className="lf-side__arrow lf-flip" />
     </div>
   );
 }
@@ -403,13 +403,13 @@ function QuickActions({ actions, onSelect }) {
             onClick={() => onSelect(to)}
           >
             <span className="lf-action__icon">
-              <Icon size={13} />
+              <Icon size={20} />
             </span>
             <span className="lf-action__text">
               <span className="lf-action__title">{title}</span>
               <span className="lf-action__sub">{subtitle}</span>
             </span>
-            <ArrowRight size={11} className="lf-flip" />
+            <ArrowRight size={16} className="lf-flip" />
           </button>
         ))}
       </div>
@@ -421,7 +421,7 @@ function SafetyCard() {
   return (
     <aside className="lf-safety">
       <div className="lf-safety__head">
-        <ShieldCheck size={16} className="lf-safety__icon" />
+        <ShieldCheck size={24} className="lf-safety__icon" />
         <div>
           <h3 className="lf-safety__title">Campus Safety</h3>
           <p className="lf-safety__text">
@@ -430,7 +430,7 @@ function SafetyCard() {
         </div>
       </div>
       <Heart
-        size={34}
+        size={51}
         strokeWidth={1.75}
         className="lf-safety__heart"
         aria-hidden="true"
@@ -446,7 +446,7 @@ function TipsCard({ items }) {
       <ul className="lf-tips">
         {items.map((tip) => (
           <li key={tip} className="lf-tip">
-            <CheckCircle2 size={11} className="lf-tip__icon" />
+            <CheckCircle2 size={16} className="lf-tip__icon" />
             <span>{tip}</span>
           </li>
         ))}
@@ -465,9 +465,9 @@ function TogetherCard() {
         <br />
         safe!
       </p>
-      <Heart size={11} className="lf-together__heart" aria-hidden="true" />
+      <Heart size={16} className="lf-together__heart" aria-hidden="true" />
       <Landmark
-        size={34}
+        size={51}
         strokeWidth={1.5}
         className="lf-together__landmark"
         aria-hidden="true"
@@ -524,7 +524,7 @@ export default function LostFound() {
   const handleAction = (to) => console.log("Navigate to:", to);
 
   return (
-    <div className="lf-page" style={{ padding: "10px" }}>
+    <div className="lf-page">
       <div className="lf-main">
         <Hero />
 
