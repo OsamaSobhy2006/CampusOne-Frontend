@@ -56,7 +56,7 @@ function SalesHeader() {
   return (
     <header className="sales-header">
       <div className="sales-header__row">
-        <ShoppingCart size={16} className="sales-header__icon" />
+        <ShoppingCart size={24} className="sales-header__icon" />
         <h1 className="sales-header__title">Sales</h1>
       </div>
       <p className="sales-header__sub">
@@ -79,11 +79,11 @@ function SalesBanner({ onBrowse }) {
           place.
         </p>
         <button type="button" className="sales-banner__btn" onClick={onBrowse}>
-          Browse Products <ArrowRight size={12} className="sales-flip" />
+          Browse Products <ArrowRight size={18} className="sales-flip" />
         </button>
       </div>
       <ShoppingCart
-        size={44}
+        size={66}
         strokeWidth={1.75}
         className="sales-banner__art"
         aria-hidden="true"
@@ -98,7 +98,7 @@ function CardHeader({ title, onViewAll }) {
     <div className="sales-card__header">
       <h2 className="sales-card__title">{title}</h2>
       <button type="button" className="sales-link" onClick={onViewAll}>
-        View All <ArrowRight size={11} className="sales-flip" />
+        View All <ArrowRight size={16} className="sales-flip" />
       </button>
     </div>
   );
@@ -117,7 +117,7 @@ function PopularCategories({ items, onSelect, onViewAll }) {
             className={`sales-cat sales-cat--${tone}`}
             onClick={() => onSelect(id)}
           >
-            <Icon size={16} />
+            <Icon size={24} />
             <span>{label}</span>
           </button>
         ))}
@@ -137,7 +137,7 @@ function OrderRow({ order, onClick }) {
         onClick={() => onClick(order)}
       >
         <span className="sales-order__icon">
-          <Package size={14} />
+          <Package size={21} />
         </span>
         <span className="sales-order__info">
           <span className="sales-order__name">{order.name}</span>
@@ -171,7 +171,7 @@ function RecentOrders({ orders, onSelect, onViewAll }) {
 
 /* ---------- Page ---------- */
 export default function Sales() {
-  // Replace these with navigation / API calls.
+  // Replace these with real navigation / API calls.
   const handleBrowse = () => console.log("Browse products");
   const handleCategory = (id) => console.log("Category:", id);
   const handleOrder = (order) => console.log("Order:", order.id);
