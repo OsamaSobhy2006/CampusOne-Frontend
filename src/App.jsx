@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from 'react-router';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router';
 import Welcome from './components/Welcome/Welcome';
 import Login from './components/Login/Login';
 import ForgotPassword from './components/ForgetPassword/ForgetPassword';
@@ -41,7 +41,8 @@ function App() {
           <Route path="/emergency" element={<Emergency />} />
           <Route path="/chat" element={<Chat />} />
           <Route path="/ai-assistant" element={<AIAssistant />} />
-          <Route path="/settings" element={<Settings />} />
+          <Route path="/settings" element={<Navigate to="/settings/profile" replace />} />
+          <Route path="/settings/:section" element={<Settings />} />
         </Route>
       </Routes>
     </BrowserRouter>
