@@ -1,11 +1,249 @@
-.university-services-page {
-  min-height: 100vh;
-  padding: 40px;
+.us-page {
+  --us-primary: #4a5be0;
+  --us-primary-soft: #eef0ff;
+  --us-ink: #0f1d45;
+  --us-muted: #8a93ad;
+  --us-border: #e8ebf3;
+  --us-surface: #ffffff;
+
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: var(--us-ink);
+  box-sizing: border-box;
 }
 
-.university-services-page h1 {
+.us-page *,
+.us-page *::before,
+.us-page *::after {
+  box-sizing: border-box;
+}
+
+.us-page button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.us-page :focus-visible {
+  outline: 2px solid var(--us-primary);
+  outline-offset: 2px;
+}
+
+/* ---------- Header ---------- */
+.us-header {
+  margin: 10px;
+}
+
+.us-header__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.us-header__icon {
+  flex-shrink: 0;
+}
+
+.us-header__title {
   margin: 0;
-  color: #061F42;
-  font-size: 32px;
+  font-size: 22px;
   font-weight: 500;
+  line-height: 1.2;
+}
+
+.us-header__sub {
+  margin: 6px 0 0;
+  padding-inline-start: 28px;
+  font-size: 9px;
+  color: #5d6785;
+}
+
+/* ---------- Hero ---------- */
+.us-hero {
+  position: relative;
+  min-height: 124px;
+  border-radius: 12px;
+  overflow: hidden;
+  background-color: #0e1b3a;
+  background-size: cover;
+  background-position: center;
+  color: #fff;
+}
+
+.us-hero__overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(8, 18, 44, 0.85) 0%, rgba(8, 18, 44, 0.55) 60%, rgba(8, 18, 44, 0.35) 100%);
+}
+
+.us-hero__content {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 22px;
+}
+
+.us-hero__title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 400;
+}
+
+/* ---------- Tabs ---------- */
+.us-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.us-tab {
+  height: 24px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: #edf0fb;
+  color: #6b7699;
+  font-size: 7.5px;
+  font-weight: 500;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.us-tab:hover {
+  background: #e1e6f8;
+  color: var(--us-ink);
+}
+
+.us-tab--active,
+.us-tab--active:hover {
+  background: var(--us-primary);
+  color: #fff;
+}
+
+/* ---------- Grid ---------- */
+.us-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+/* ---------- Service card ---------- */
+.us-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 10px 14px;
+  text-align: start;
+  color: var(--us-ink);
+  background: var(--us-surface);
+  border: 1px solid var(--us-border);
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(15, 29, 69, 0.04);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.us-card:hover {
+  border-color: #c9cffa;
+  box-shadow: 0 4px 12px rgba(74, 91, 224, 0.1);
+}
+
+.us-card__icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 8px;
+}
+
+.us-card__icon--pink {
+  background: #ffe9ee;
+  color: #e0245e;
+}
+
+.us-card__icon--yellow {
+  background: #fff3cf;
+  color: #c27a05;
+}
+
+.us-card__icon--green {
+  background: #dcf7e8;
+  color: #12915a;
+}
+
+.us-card__icon--purple {
+  background: #ece8ff;
+  color: #6247d6;
+}
+
+.us-card__icon--blue {
+  background: #dff3fb;
+  color: #1286b3;
+}
+
+.us-card__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.us-card__title {
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.us-card__desc {
+  font-size: 6.5px;
+  line-height: 1.4;
+  color: var(--us-muted);
+}
+
+.us-card__arrow {
+  flex-shrink: 0;
+}
+
+/* ---------- RTL support (applies when <html dir="rtl"> or any ancestor has dir="rtl") ---------- */
+[dir="rtl"] .us-flip {
+  transform: scaleX(-1);
+}
+
+[dir="rtl"] .us-hero__overlay {
+  background: linear-gradient(270deg, rgba(8, 18, 44, 0.85) 0%, rgba(8, 18, 44, 0.55) 60%, rgba(8, 18, 44, 0.35) 100%);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1024px) {
+  .us-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .us-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .us-header__sub {
+    padding-inline-start: 0;
+  }
+
+  .us-header__title {
+    font-size: 20px;
+  }
+
+  .us-hero__title {
+    font-size: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .us-page * {
+    transition: none !important;
+  }
 }

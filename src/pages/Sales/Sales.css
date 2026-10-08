@@ -1,11 +1,343 @@
 .sales-page {
-  min-height: 100vh;
-  padding: 40px;
+  --sales-primary: #4a5be0;
+  --sales-primary-hover: #3b4bc9;
+  --sales-primary-soft: #eef0ff;
+  --sales-ink: #0f1d45;
+  --sales-muted: #8a93ad;
+  --sales-border: #e8ebf3;
+  --sales-surface: #ffffff;
+
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: var(--sales-ink);
+  box-sizing: border-box;
 }
 
-.sales-page h1 {
+.sales-page *,
+.sales-page *::before,
+.sales-page *::after {
+  box-sizing: border-box;
+}
+
+.sales-page button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.sales-page :focus-visible {
+  outline: 2px solid var(--sales-primary);
+  outline-offset: 2px;
+}
+
+/* ---------- Header ---------- */
+.sales-header {
+  margin: 10px 20px;
+}
+
+.sales-header__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sales-header__icon {
+  flex-shrink: 0;
+}
+
+.sales-header__title {
   margin: 0;
-  color: #061F42;
-  font-size: 32px;
+  font-size: 20px;
   font-weight: 500;
+  line-height: 1.2;
+}
+
+.sales-header__sub {
+  margin: 6px 0 0;
+  font-size: 9px;
+  color: #5d6785;
+}
+
+/* ---------- Banner ---------- */
+.sales-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 22px;
+  border-radius: 10px;
+  background: linear-gradient(100deg, #cfdcfb 0%, #dfe7fc 55%, #e8eefd 100%);
+  border: 1px solid #d6e0fa;
+}
+
+.sales-banner__text {
+  min-width: 0;
+}
+
+.sales-banner__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #1c2d8f;
+}
+
+.sales-banner__desc {
+  margin: 8px 0 12px;
+  font-size: 8px;
+  color: #4b5a8a;
+}
+
+.sales-banner__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--sales-primary);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 600;
+  transition: background 0.15s ease;
+}
+
+.sales-banner__btn:hover {
+  background: var(--sales-primary-hover);
+}
+
+.sales-banner__art {
+  flex-shrink: 0;
+  margin-inline-end: 24px;
+  color: #12296b;
+}
+
+/* ---------- Two-column grid ---------- */
+.sales-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+/* ---------- Card ---------- */
+.sales-card {
+  background: var(--sales-surface);
+  border: 1px solid var(--sales-border);
+  border-radius: 10px;
+  padding: 14px 12px;
+  box-shadow: 0 1px 3px rgba(15, 29, 69, 0.04);
+}
+
+.sales-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.sales-card__title {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.sales-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 7.5px;
+  font-weight: 500;
+  color: var(--sales-primary);
+}
+
+.sales-link:hover {
+  text-decoration: underline;
+}
+
+/* ---------- Categories ---------- */
+.sales-cats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sales-cat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 72px;
+  padding: 10px;
+  border: 0;
+  border-radius: 6px;
+  font-size: 7.5px;
+  font-weight: 500;
+  text-align: center;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.sales-cat:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(15, 29, 69, 0.08);
+}
+
+.sales-cat--pink {
+  background: #ffe9ee;
+  color: #e0245e;
+}
+
+.sales-cat--yellow {
+  background: #fff3cf;
+  color: #c27a05;
+}
+
+.sales-cat--green {
+  background: #dcf7e8;
+  color: #12915a;
+}
+
+.sales-cat--purple {
+  background: #ece8ff;
+  color: #6247d6;
+}
+
+.sales-cat--blue {
+  background: #dff3fb;
+  color: #1286b3;
+}
+
+.sales-cat--plain {
+  background: #fff;
+  color: var(--sales-ink);
+  border: 1px solid var(--sales-border);
+}
+
+/* ---------- Orders ---------- */
+.sales-orders {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sales-order {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  text-align: start;
+  color: inherit;
+}
+
+.sales-order:hover {
+  background: #f6f7fc;
+}
+
+.sales-order__icon {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: 7px;
+  background: var(--sales-primary-soft);
+  color: var(--sales-primary);
+}
+
+.sales-order__info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sales-order__name {
+  font-size: 8px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sales-order__meta {
+  font-size: 6.5px;
+  color: var(--sales-muted);
+}
+
+.sales-order__end {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.sales-order__price {
+  font-size: 7.5px;
+  font-weight: 700;
+}
+
+.sales-badge {
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 5.5px;
+  font-weight: 600;
+}
+
+.sales-badge--delivered {
+  background: #dcf7e8;
+  color: #12915a;
+}
+
+.sales-badge--progress {
+  background: #e3f7ec;
+  color: #1a9d62;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 900px) {
+  .sales-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .sales-banner {
+    padding: 16px;
+  }
+
+  .sales-banner__art {
+    display: none;
+  }
+
+  .sales-cats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sales-page * {
+    transition: none !important;
+  }
+}
+
+/* ---------- RTL support (applies when <html dir="rtl"> or any ancestor has dir="rtl") ---------- */
+[dir="rtl"] .sales-flip {
+  transform: scaleX(-1);
+}
+
+[dir="rtl"] .sales-banner {
+  background: linear-gradient(260deg, #cfdcfb 0%, #dfe7fc 55%, #e8eefd 100%);
 }
