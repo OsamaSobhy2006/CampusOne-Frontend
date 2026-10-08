@@ -141,11 +141,11 @@ function EmergencyMap({ location }) {
       dragging={true}
       className="emergency-map"
     >
-    <TileLayer
-      attribution='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors, &copy; <a href="https://carto.com/attribution/" target="_blank" rel="noreferrer">CARTO</a>'
-      url={`https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=${import.meta.env.VITE_CARTO_KEY}`}
-      maxZoom={20}
-    />
+      <TileLayer
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors, &copy; <a href="https://carto.com/attribution/" target="_blank" rel="noreferrer">CARTO</a>'
+        url={`https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=${import.meta.env.VITE_CARTO_KEY}`}
+        maxZoom={20}
+      />
 
       <RecenterMap
         location={location}
@@ -204,6 +204,11 @@ function Emergency() {
 
   const [showConfirmation, setShowConfirmation] =
     useState(false);
+
+  const [
+    showCancelConfirmation,
+    setShowCancelConfirmation,
+  ] = useState(false);
 
   const [alertCreated, setAlertCreated] =
     useState(false);
@@ -364,6 +369,16 @@ function Emergency() {
     setShowConfirmation(true);
   };
 
+  const handleSOSButtonClick = () => {
+    if (alertCreated) {
+      setShowCancelConfirmation(true);
+
+      return;
+    }
+
+    handleSOS();
+  };
+
   const handleCreateAlert = () => {
     if (!location) {
       toast.error(
@@ -376,7 +391,7 @@ function Emergency() {
     setShowConfirmation(false);
     setAlertCreated(true);
 
-    console.log('Emergency Alert:', {
+    console.log('Dummy Emergency Alert:', {
       type: selectedType,
       latitude: location.latitude,
       longitude: location.longitude,
@@ -397,11 +412,31 @@ function Emergency() {
     }, 800);
   };
 
-  const handleCancelAlert = () => {
+  const handleCancelAlertCreation = () => {
     setShowConfirmation(false);
 
     toast(
       'Emergency alert cancelled.',
+      {
+        icon: '✓',
+      }
+    );
+  };
+
+  const handleCancelEmergency = () => {
+    setAlertCreated(false);
+    setShowCancelConfirmation(false);
+
+    toast.success(
+      'Emergency alert cancelled.'
+    );
+  };
+
+  const handleKeepEmergency = () => {
+    setShowCancelConfirmation(false);
+
+    toast(
+      'Emergency alert is still active.',
       {
         icon: '✓',
       }
@@ -457,7 +492,9 @@ function Emergency() {
                   ? 'created'
                   : ''
               }`}
-              onClick={handleSOS}
+              onClick={
+                handleSOSButtonClick
+              }
             >
               <BellRing
                 size={34}
@@ -802,7 +839,7 @@ function Emergency() {
                   type="button"
                   className="cancel-alert"
                   onClick={
-                    handleCancelAlert
+                    handleCancelAlertCreation
                   }
                 >
                   Cancel
@@ -821,6 +858,63 @@ function Emergency() {
             </div>
           </div>
         )}
+
+      {showCancelConfirmation && (
+        <div className="emergency-modal-overlay">
+          <div className="emergency-modal">
+            <button
+              type="button"
+              className="modal-close"
+              onClick={() =>
+                setShowCancelConfirmation(
+                  false
+                )
+              }
+              aria-label="Close"
+            >
+              <X size={19} />
+            </button>
+
+            <div className="modal-icon cancel">
+              <BellRing
+                size={30}
+                strokeWidth={1.8}
+              />
+            </div>
+
+            <h2>
+              Cancel Emergency?
+            </h2>
+
+            <p>
+              Are you sure you want to cancel
+              the active emergency alert?
+            </p>
+
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="cancel-alert"
+                onClick={
+                  handleKeepEmergency
+                }
+              >
+                Keep Emergency
+              </button>
+
+              <button
+                type="button"
+                className="create-alert cancel-emergency"
+                onClick={
+                  handleCancelEmergency
+                }
+              >
+                Cancel Emergency
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
