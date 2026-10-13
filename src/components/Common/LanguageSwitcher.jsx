@@ -1,6 +1,9 @@
+import { useLanguage } from "../../context/LanguageContext"; 
 import './LanguageSwitcher.css';
 
-function LanguageSwitcher({ language, setLanguage }) {
+function LanguageSwitcher() {
+  const { language, setLanguage } = useLanguage();
+
   const toggleLanguage = () => {
     const newLanguage = language === 'en' ? 'ar' : 'en';
 

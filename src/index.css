@@ -27,3 +27,11 @@ body::-webkit-scrollbar-thumb {
 body::-webkit-scrollbar-thumb:hover {
   background: #8F9FB6;
 }
+
+a,
+a:hover,
+a:focus,
+a:visited {
+  text-decoration: none !important;
+  color: inherit; 
+}
