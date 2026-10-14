@@ -1,0 +1,36 @@
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL
+
+export async function loginUser(email, password) {
+    let response;
+
+    try {
+        response = await fetch(`${API_BASE_URL}/Auth/login`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json'
+            },
+            body: JSON.stringify({email, password})
+        })
+    } catch {
+        throw new Error("Unable to connect to the server. Check that the backend is running.")
+    }
+
+    const data = await response.json().catch(() => null)
+
+    if(!response.ok)
+        throw new Error(data?.message || data?.title || "Invalid Email or Password")
+
+    if(!data?.token || !data?.expiresAt || !data?.email || !Array.isArray(data?.roles))
+        throw new Error("The server returned an invalid login response.")
+
+    if(new Date(data.expiresAt).getTime() <= Date.now())
+        throw new Error("The server returned expired token.")
+
+    localStorage.setItem('accessToken', data.token);
+    localStorage.setItem('tokenExpiresAt', data.expiresAt);
+    localStorage.setItem('userEmail', data.email);
+    localStorage.setItem('userRoles', JSON.stringify(data.roles));
+
+    return data;
+}

@@ -3,10 +3,11 @@ import { ArrowLeft, BookOpen, LockKeyhole, Send } from "lucide-react";
 import LanguageSwitcher from "../Common/LanguageSwitcher";
 import "./ForgetPassword.css";
 import { useNavigate } from "react-router";
+import { useLanguage } from "../../context/LanguageContext";
 
 function ForgotPassword() {
   const nagivate = useNavigate()
-  const [language, setLanguage] = useState("en");
+  const {language} = useLanguage()
   const [email, setEmail] = useState("");
 
   const isArabic = language === "ar";
@@ -31,10 +32,7 @@ function ForgotPassword() {
       <div className="forgot-password-overlay position-absolute top-0 start-0 w-100 h-100" />
 
       <div className="forgot-password-language position-absolute">
-        <LanguageSwitcher
-          language={language}
-          setLanguage={setLanguage}
-        />
+        <LanguageSwitcher/>
       </div>
 
       <section className="forgot-password-content position-relative z-2 d-flex justify-content-center align-items-center">

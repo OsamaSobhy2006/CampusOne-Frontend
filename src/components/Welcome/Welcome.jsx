@@ -5,11 +5,12 @@ import LanguageSwitcher from "../Common/LanguageSwitcher";
 import BookIcon from "../Common/BookIcon";
 import "./Welcome.css";
 import { useNavigate } from "react-router";
+import { useLanguage } from "../../context/LanguageContext";
 
 function Welcome() {
   const navigate = useNavigate();
   const [activeSlide, setActiveSlide] = useState(0);
-  const [language, setLanguage] = useState("en");
+  const {language} = useLanguage()
 
   const isArabic = language === "ar";
 
@@ -25,7 +26,7 @@ function Welcome() {
       <header className="welcome-header position-relative z-2 d-flex justify-content-center align-items-center">
         <BrandLogo />
         <div className="language-container position-absolute">
-          <LanguageSwitcher language={language} setLanguage={setLanguage} />
+          <LanguageSwitcher/>
         </div>
       </header>
 

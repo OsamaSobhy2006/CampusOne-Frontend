@@ -1,10 +1,9 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router';
-import { LanguageProvider } from './context/LanguageContext';
-
 import Welcome from './components/Welcome/Welcome';
 import Login from './components/Login/Login';
 import ForgotPassword from './components/ForgetPassword/ForgetPassword';
 import Dashboard from './components/Dashboard/DashboardLayout';
+import ProtectedRoute from './components/ProtectedRoute';
 import Home from './pages/Home/Home';
 import Announcements from './pages/Announcements/Announcements';
 import Events from './pages/Events/Events';
@@ -19,17 +18,20 @@ import Emergency from './pages/Emergency/Emergency';
 import Chat from './pages/Chat/Chat';
 import AIAssistant from './pages/AIAssistant/AIAssistant';
 import Settings from './pages/Settings/Settings';
+import PublicRoute from './components/PublicRoute';
 
 function App() {
   return (
-    <LanguageProvider>
-      <BrowserRouter>
-        <Routes>
+    <BrowserRouter>
+      <Routes>
+        <Route element={<PublicRoute />}>
           <Route path="/" element={<Welcome />} />
           <Route path="/welcome" element={<Welcome />} />
           <Route path="/login" element={<Login />} />
           <Route path="/forget-password" element={<ForgotPassword />} />
+        </Route>
 
+        <Route element={<ProtectedRoute />}>
           <Route element={<Dashboard />}>
             <Route path="/home" element={<Home />} />
             <Route path="/announcements" element={<Announcements />} />
@@ -47,9 +49,9 @@ function App() {
             <Route path="/settings" element={<Navigate to="/settings/profile" replace />} />
             <Route path="/settings/:section" element={<Settings />} />
           </Route>
-        </Routes>
-      </BrowserRouter>
-    </LanguageProvider>
+        </Route>
+      </Routes>
+    </BrowserRouter>
   );
 }
 

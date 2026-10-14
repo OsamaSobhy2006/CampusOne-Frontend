@@ -1,29 +1,47 @@
 import { useState } from "react";
 import { BookOpen, LockKeyhole, Send } from "lucide-react";
-import LanguageSwitcher from "../Common/LanguageSwitcher";
-import "./Login.css";
 import { useNavigate } from "react-router";
+import toast, { Toaster } from "react-hot-toast";
+import LanguageSwitcher from "../Common/LanguageSwitcher";
+import { loginUser } from "../../services/authService";
+import "./Login.css";
+import { useLanguage } from "../../context/LanguageContext";
 
 function Login() {
-  const navigate = useNavigate()
-  const [language, setLanguage] = useState("en");
+  const navigate = useNavigate();
+  const { language } = useLanguage();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const isArabic = language === "ar";
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
 
-    console.log("Login:", {
-      email,
-      password,
-    });
-    navigate("/home")
+    if (loading) 
+      return;
+
+    setLoading(true);
+
+    try {
+      await loginUser(email.trim(), password);
+      toast.success(isArabic ? "تم تسجيل الدخول بنجاح" : "Login successful");
+
+      navigate("/home", { replace: true });
+    } catch (error) {
+      toast.error(
+        isArabic
+          ? "فشل تسجيل الدخول. تحقق من البريد الإلكتروني وكلمة المرور."
+          : error.message || "Login failed. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleForgotPassword = () => {
-    navigate("/forget-password")
+    navigate("/forget-password");
   };
 
   return (
@@ -31,15 +49,17 @@ function Login() {
       className="login-page position-relative overflow-hidden"
       dir={isArabic ? "rtl" : "ltr"}
     >
+      <Toaster
+        position="top-right"
+        toastOptions={{ duration: 3000 }}
+      />
+
       <div className="login-background position-absolute top-0 start-0 w-100 h-100" />
 
       <div className="login-overlay position-absolute top-0 start-0 w-100 h-100" />
 
       <div className="login-language position-absolute">
-        <LanguageSwitcher
-          language={language}
-          setLanguage={setLanguage}
-        />
+        <LanguageSwitcher/>
       </div>
 
       <section className="login-content position-relative z-2 d-flex justify-content-center align-items-center">
@@ -65,8 +85,8 @@ function Login() {
             <div className="login-field">
               <label htmlFor="email">
                 {isArabic
-                  ? "البريد الجامعي أو اسم المستخدم"
-                  : "University Email or Username"}
+                  ? "البريد الجامعي"
+                  : "University Email"}
               </label>
 
               <div className="login-input-wrapper">
@@ -74,15 +94,17 @@ function Login() {
 
                 <input
                   id="email"
-                  type="text"
+                  type="email"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
                   placeholder={
                     isArabic
-                      ? "البريد الجامعي أو اسم المستخدم"
-                      : "University email or username"
+                      ? "أدخل بريدك الإلكتروني"
+                      : "Enter your university email"
                   }
+                  autoComplete="username"
                   required
+                  disabled={loading}
                 />
               </div>
             </div>
@@ -100,8 +122,10 @@ function Login() {
                   type="password"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  placeholder={isArabic ? "كلمة المرور" : "Password"}
+                  placeholder={isArabic ? "أدخل كلمة المرور" : "Enter your password"}
+                  autoComplete="current-password"
                   required
+                  disabled={loading}
                 />
               </div>
             </div>
@@ -111,6 +135,7 @@ function Login() {
                 type="button"
                 className="forgot-password"
                 onClick={handleForgotPassword}
+                disabled={loading}
               >
                 {isArabic ? "نسيت كلمة المرور؟" : "Forgot Password?"}
               </button>
@@ -119,9 +144,11 @@ function Login() {
             <button
               type="submit"
               className="login-button"
-              onClick={handleSubmit}
+              disabled={loading}
             >
-              {isArabic ? "تسجيل الدخول" : "Login"}
+              {loading
+                ? isArabic ? "جارٍ تسجيل الدخول..." : "Signing in..."
+                : isArabic ? "تسجيل الدخول" : "Login"}
             </button>
           </form>
         </div>
