@@ -1,327 +1,505 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import {
-  ArrowRight,
-  CalendarDays,
-  Clock3,
-  MapPin,
+  MessageSquare,
+  Plus,
   Send,
   Sparkles,
+  Trash2,
 } from 'lucide-react';
+
+import { useLanguage } from '../../context/LanguageContext';
 import './AIAssistant.css';
 
-const suggestedQuestions = [
-  'When is the registration period?',
-  'How can I join a student club?',
-  'Where is the library located?',
-  'What are the campus services?',
-  'How can I contact the security team?',
-];
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+const SELECTED_CONVERSATION_KEY = 'campusOneSelectedConversationId';
 
-const dummyReplies = [
-  'The registration period usually opens before the beginning of the academic semester. You can check the university announcements for the exact dates.',
-  'You can join a student club by visiting the Clubs section and choosing the club you are interested in. You can then submit a join request.',
-  'The university library is located in the Main Building. You can find its exact location through the Campus Map.',
-  'CampusOne provides several services including the library, student clubs, study groups, lost and found, marketplace, emergency services, and university support.',
-  'You can contact the security team through the Emergency / SOS section or use the emergency contacts available there.',
-];
+const translations = {
+  en: {
+    title: 'CampusOne AI Assistant',
+    subtitle: 'Your smart assistant, always here to help!',
+    description: 'I can answer your questions, help with university services, explain academic information, and more.',
+    conversations: 'Chat Conversations',
+    newChat: 'New Chat',
+    placeholder: 'Type your message...',
+    welcome: "Hello!\nI'm CampusOne AI, your university assistant.\nHow can I help you today?",
+    loading: 'Loading...',
+    empty: 'No conversations yet.',
+    deleteConfirm: 'Delete this conversation and all its messages?',
+    login: 'Please login first.',
+    error: 'Something went wrong. Please try again.',
+    configError: 'API URL is not configured.',
+    createError: 'Could not create conversation.',
+    emptyAnswer: 'I could not generate an answer.',
+    delete: 'Delete conversation',
+  },
+  ar: {
+    title: 'مساعد CampusOne الذكي',
+    subtitle: 'مساعدك الذكي، موجود دائمًا لمساعدتك!',
+    description: 'يمكنني الإجابة عن أسئلتك ومساعدتك في الخدمات والمعلومات الأكاديمية.',
+    conversations: 'المحادثات',
+    newChat: 'محادثة جديدة',
+    placeholder: 'اكتب رسالتك هنا...',
+    welcome: 'مرحبًا!\nأنا مساعد CampusOne الذكي، مساعدك الجامعي.\nكيف يمكنني مساعدتك اليوم؟',
+    loading: 'جارٍ التحميل...',
+    empty: 'لا توجد محادثات حتى الآن.',
+    deleteConfirm: 'هل تريد حذف هذه المحادثة وجميع رسائلها؟',
+    login: 'يرجى تسجيل الدخول أولًا.',
+    error: 'حدث خطأ، يرجى المحاولة مرة أخرى.',
+    configError: 'لم يتم إعداد رابط API.',
+    createError: 'تعذر إنشاء المحادثة.',
+    emptyAnswer: 'تعذر إنشاء إجابة.',
+    delete: 'حذف المحادثة',
+  },
+};
 
-const initialMessages = [
-  {
-    id: 1,
-    sender: 'ai',
-    text: (
-      <>
-        <strong>
-          Hello Eman!
-        </strong>
-        <br />
-        I'm CampusOne AI, your university assistant.
-        <br />
-        How can I help you today?
-      </>
-    ),
-  },
-  {
-    id: 2,
-    sender: 'user',
-    text: 'Can you tell me the exam room for Database?',
-  },
-  {
-    id: 3,
-    sender: 'ai',
-    type: 'exam',
-    text: (
-      <>
-        Sure! Here's the information about the Database exam:
-      </>
-    ),
-    exam: {
-      date: 'Sunday, Sep 28, 2025',
-      time: '10:00 AM – 12:00 PM',
-      room: 'Computer Lab 3 (Main Building)',
-    },
-  },
-];
+const containsArabic = (value) =>
+  typeof value === 'string' && /[\u0600-\u06FF]/.test(value);
 
 function AIAssistant() {
-  const [messages, setMessages] =
-    useState(initialMessages);
+  const { language } = useLanguage();
+  const isRTL = language === 'ar';
+  const t = translations[isRTL ? 'ar' : 'en'];
 
-  const [message, setMessage] =
-    useState('');
+  const [messages, setMessages] = useState([]);
+  const [message, setMessage] = useState('');
+  const [conversations, setConversations] = useState([]);
 
-  const [isTyping, setIsTyping] =
-    useState(false);
+  const [selectedConversationId, setSelectedConversationId] = useState(
+    () => localStorage.getItem(SELECTED_CONVERSATION_KEY)
+  );
 
-  const sendMessage = (text = message) => {
-    const trimmedMessage =
-      text.trim();
+  const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingChat, setIsLoadingChat] = useState(false);
+  const [isTyping, setIsTyping] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
+  const [error, setError] = useState('');
 
-    if (!trimmedMessage || isTyping) {
+  const messagesRef = useRef(null);
+  const selectedRef = useRef(selectedConversationId);
+  const skipNextLoadRef = useRef(false);
+
+  const welcomeMessage = {
+    id: 'welcome',
+    sender: 'assistant',
+    text: t.welcome,
+  };
+
+  const apiRequest = useCallback(async (path, options = {}) => {
+    if (!API_BASE_URL) throw new Error('CONFIG_ERROR');
+
+    const token = localStorage.getItem('accessToken');
+    if (!token) throw new Error('AUTH_REQUIRED');
+
+    const response = await fetch(
+      `${API_BASE_URL.replace(/\/$/, '')}${path}`,
+      {
+        ...options,
+        headers: {
+          ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+          Authorization: `Bearer ${token}`,
+          ...options.headers,
+        },
+      }
+    );
+
+    if (response.status === 401) throw new Error('AUTH_REQUIRED');
+    if (!response.ok) throw new Error('REQUEST_FAILED');
+
+    if (response.status === 204) return null;
+
+    return response.json();
+  }, []);
+
+  const loadConversations = useCallback(async () => {
+    setIsLoading(true);
+    setError('');
+
+    try {
+      const data = await apiRequest('/Ai/conversations');
+      const items = Array.isArray(data) ? data : [];
+
+      setConversations(items);
+
+      const savedId = localStorage.getItem(SELECTED_CONVERSATION_KEY);
+      const selected = items.find((c) => c.id === savedId) || items[0];
+
+      if (selected) {
+        setSelectedConversationId(selected.id);
+        selectedRef.current = selected.id;
+        localStorage.setItem(SELECTED_CONVERSATION_KEY, selected.id);
+      } else {
+        setSelectedConversationId(null);
+        selectedRef.current = null;
+        localStorage.removeItem(SELECTED_CONVERSATION_KEY);
+        setMessages([welcomeMessage]);
+      }
+    } catch (err) {
+      console.error(err);
+      setError(err.message === 'CONFIG_ERROR' ? t.configError : t.error);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [apiRequest, t.configError, t.error]);
+
+  const loadConversation = useCallback(async (id) => {
+    if (!id) {
+      setMessages([welcomeMessage]);
       return;
     }
 
-    const userMessage = {
-      id: Date.now(),
-      sender: 'user',
-      text: trimmedMessage,
-    };
+    setIsLoadingChat(true);
+    setError('');
+
+    try {
+      const data = await apiRequest(`/Ai/conversations/${id}`);
+
+      const loadedMessages = (data.messages || []).map((item) => ({
+        id: item.id,
+        sender: item.sender === 'user' ? 'user' : 'assistant',
+        text: item.content,
+      }));
+
+      setMessages(loadedMessages.length ? loadedMessages : [welcomeMessage]);
+    } catch (err) {
+      console.error(err);
+      setError(t.error);
+    } finally {
+      setIsLoadingChat(false);
+    }
+  }, [apiRequest, t.error]);
+
+  useEffect(() => {
+    loadConversations();
+  }, [loadConversations]);
+
+  useEffect(() => {
+    selectedRef.current = selectedConversationId;
+
+    if (selectedConversationId) {
+      localStorage.setItem(
+        SELECTED_CONVERSATION_KEY,
+        selectedConversationId
+      );
+    } else {
+      localStorage.removeItem(SELECTED_CONVERSATION_KEY);
+    }
+  }, [selectedConversationId]);
+
+  useEffect(() => {
+    if (isLoading) return;
+
+    if (skipNextLoadRef.current) {
+      skipNextLoadRef.current = false;
+      return;
+    }
+
+    loadConversation(selectedConversationId);
+  }, [selectedConversationId, isLoading, loadConversation]);
+
+  useEffect(() => {
+    if (messagesRef.current) {
+      messagesRef.current.scrollTop = messagesRef.current.scrollHeight;
+    }
+  }, [messages, isTyping]);
+
+  const createConversation = async () => {
+    if (isCreating) return;
+
+    setIsCreating(true);
+    setError('');
+
+    try {
+      const conversation = await apiRequest('/Ai/conversations', {
+        method: 'POST',
+      });
+
+      setConversations((current) => [conversation, ...current]);
+
+      skipNextLoadRef.current = true;
+      setSelectedConversationId(conversation.id);
+      selectedRef.current = conversation.id;
+
+      localStorage.setItem(
+        SELECTED_CONVERSATION_KEY,
+        conversation.id
+      );
+
+      setMessages([welcomeMessage]);
+      return conversation.id;
+    } catch (err) {
+      console.error(err);
+      setError(err.message === 'CONFIG_ERROR' ? t.configError : t.createError);
+      return null;
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
+  const selectConversation = (id) => {
+    if (selectedRef.current === id) return;
+
+    selectedRef.current = id;
+    setSelectedConversationId(id);
+  };
+
+  const deleteConversation = async (event, id) => {
+    event.stopPropagation();
+
+    if (deletingId) return;
+    if (!window.confirm(t.deleteConfirm)) return;
+
+    setDeletingId(id);
+
+    try {
+      await apiRequest(`/Ai/conversations/${id}`, {
+        method: 'DELETE',
+      });
+
+      const remaining = conversations.filter((c) => c.id !== id);
+      setConversations(remaining);
+
+      if (selectedRef.current === id) {
+        if (remaining.length) {
+          selectConversation(remaining[0].id);
+        } else {
+          selectedRef.current = null;
+          setSelectedConversationId(null);
+          setMessages([welcomeMessage]);
+        }
+      }
+    } catch (err) {
+      console.error(err);
+      setError(t.error);
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const sendMessage = async () => {
+    const question = message.trim();
+
+    if (!question || isTyping || isLoadingChat) return;
+
+    let conversationId = selectedRef.current;
+
+    if (!conversationId) {
+      conversationId = await createConversation();
+      if (!conversationId) return;
+    }
 
     setMessages((current) => [
       ...current,
-      userMessage,
+      {
+        id: `user-${Date.now()}`,
+        sender: 'user',
+        text: question,
+      },
     ]);
 
     setMessage('');
     setIsTyping(true);
+    setError('');
 
-    setTimeout(() => {
-      const replyIndex =
-        Math.floor(
-          Math.random() *
-            dummyReplies.length
-        );
-
-      const aiMessage = {
-        id: Date.now() + 1,
-        sender: 'ai',
-        text: dummyReplies[replyIndex],
-      };
+    try {
+      const data = await apiRequest('/Ai/chat', {
+        method: 'POST',
+        body: JSON.stringify({
+          question,
+          conversationId,
+        }),
+      });
 
       setMessages((current) => [
         ...current,
-        aiMessage,
+        {
+          id: `assistant-${Date.now()}`,
+          sender: 'assistant',
+          text: data.answer || t.emptyAnswer,
+        },
       ]);
 
+      setConversations((current) =>
+        current
+          .map((c) =>
+            c.id === conversationId
+              ? { ...c, updatedAt: new Date().toISOString() }
+              : c
+          )
+          .sort(
+            (a, b) =>
+              new Date(b.updatedAt) - new Date(a.updatedAt)
+          )
+      );
+    } catch (err) {
+      console.error(err);
+      setError(err.message === 'AUTH_REQUIRED' ? t.login : t.error);
+    } finally {
       setIsTyping(false);
-    }, 1000);
+    }
   };
 
   const handleKeyDown = (event) => {
-    if (
-      event.key === 'Enter' &&
-      !event.shiftKey
-    ) {
+    if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault();
       sendMessage();
     }
   };
 
   return (
-    <div className="ai-assistant-page">
+    <div
+      className={`ai-assistant-page ${isRTL ? 'rtl' : 'ltr'}`}
+      dir={isRTL ? 'rtl' : 'ltr'}
+      lang={language}
+    >
       <div className="ai-assistant-header">
         <div className="ai-assistant-icon">
-          <Sparkles
-            size={32}
-            strokeWidth={2}
-          />
-          <Sparkles
-            className="ai-small-sparkle"
-            size={13}
-            strokeWidth={2}
-          />
+          <Sparkles size={32} />
+          <Sparkles className="ai-small-sparkle" size={13} />
         </div>
 
         <div className="ai-assistant-header-text">
-          <h1>
-            CampusOne AI Assistant
-          </h1>
-
-          <h2>
-            Your smart assistant, always here to help!
-          </h2>
-
-          <p>
-            I can answer your questions, help with
-            university services, explain academic
-            information, and more.
-          </p>
+          <h1>{t.title}</h1>
+          <h2>{t.subtitle}</h2>
+          <p>{t.description}</p>
         </div>
       </div>
 
       <div className="ai-assistant-content">
         <div className="ai-chat-card">
-          <div className="ai-messages">
-            {messages.map((item) => (
-              <div
-                key={item.id}
-                className={`ai-message-row ${
-                  item.sender === 'user'
-                    ? 'user-message'
-                    : 'ai-message'
-                }`}
-              >
-                {item.sender === 'ai' && (
-                  <div className="ai-message-avatar">
-                    <Sparkles
-                      size={17}
-                      strokeWidth={2}
-                    />
+          <div className="ai-messages" ref={messagesRef}>
+            {isLoadingChat ? (
+              <div className="ai-chat-status">{t.loading}</div>
+            ) : (
+              messages.map((item) => {
+                const arabic = containsArabic(item.text);
+
+                return (
+                  <div
+                    key={item.id}
+                    className={`ai-message-row ${
+                      item.sender === 'user' ? 'user-message' : 'ai-message'
+                    }`}
+                  >
+                    {item.sender !== 'user' && (
+                      <div className="ai-message-avatar">
+                        <Sparkles size={17} />
+                      </div>
+                    )}
+
+                    <div className="ai-message-content">
+                      <div
+                        className="ai-message-bubble"
+                        dir={arabic ? 'rtl' : 'ltr'}
+                      >
+                        {item.text}
+                      </div>
+                    </div>
                   </div>
-                )}
-
-                <div className="ai-message-content">
-                  <div className="ai-message-bubble">
-                    {item.text}
-
-                    {item.type ===
-                      'exam' &&
-                      item.exam && (
-                        <div className="exam-info-card">
-                          <div className="exam-info-row">
-                            <CalendarDays
-                              size={18}
-                              strokeWidth={1.8}
-                            />
-
-                            <strong>
-                              Date
-                            </strong>
-
-                            <span>
-                              {item.exam.date}
-                            </span>
-                          </div>
-
-                          <div className="exam-info-row">
-                            <Clock3
-                              size={18}
-                              strokeWidth={1.8}
-                            />
-
-                            <strong>
-                              Time
-                            </strong>
-
-                            <span>
-                              {item.exam.time}
-                            </span>
-                          </div>
-
-                          <div className="exam-info-row">
-                            <MapPin
-                              size={18}
-                              strokeWidth={1.8}
-                            />
-
-                            <strong>
-                              Room
-                            </strong>
-
-                            <span>
-                              {item.exam.room}
-                            </span>
-                          </div>
-                        </div>
-                      )}
-                  </div>
-                </div>
-              </div>
-            ))}
+                );
+              })
+            )}
 
             {isTyping && (
               <div className="ai-message-row ai-message">
                 <div className="ai-message-avatar">
-                  <Sparkles
-                    size={17}
-                    strokeWidth={2}
-                  />
+                  <Sparkles size={17} />
                 </div>
 
                 <div className="ai-message-bubble typing-bubble">
-                  <span></span>
-                  <span></span>
-                  <span></span>
+                  <span />
+                  <span />
+                  <span />
                 </div>
               </div>
             )}
           </div>
 
+          {error && <div className="ai-page-error">{error}</div>}
+
           <div className="ai-input-area">
             <input
               type="text"
               value={message}
-              placeholder="Type your message..."
-              onChange={(event) =>
-                setMessage(
-                  event.target.value
-                )
-              }
+              placeholder={t.placeholder}
+              onChange={(event) => setMessage(event.target.value)}
               onKeyDown={handleKeyDown}
-              disabled={isTyping}
+              disabled={isTyping || isLoadingChat}
+              dir={containsArabic(message) || isRTL ? 'rtl' : 'ltr'}
             />
 
             <button
               type="button"
               className="ai-send-button"
-              onClick={() =>
-                sendMessage()
-              }
-              disabled={
-                !message.trim() ||
-                isTyping
-              }
+              onClick={sendMessage}
+              disabled={!message.trim() || isTyping || isLoadingChat}
               aria-label="Send message"
             >
-              <Send
-                size={20}
-                strokeWidth={1.8}
-              />
+              <Send size={20} />
             </button>
           </div>
         </div>
 
-        <aside className="suggested-questions">
-          <div className="suggested-header">
-            <h2>
-              Suggested Questions
-            </h2>
+        <aside className="ai-conversations">
+          <div className="ai-conversations-header">
+            <h2>{t.conversations}</h2>
 
+            <button
+              type="button"
+              className="ai-new-chat-button"
+              onClick={createConversation}
+              disabled={isCreating}
+            >
+              <Plus size={15} />
+              <span>{t.newChat}</span>
+            </button>
           </div>
 
-          <div className="suggested-list">
-            {suggestedQuestions.map(
-              (question) => (
-                <button
-                  type="button"
-                  key={question}
-                  className="suggested-question"
-                  onClick={() =>
-                    sendMessage(
-                      question
-                    )
-                  }
+          <div className="ai-conversations-list">
+            {isLoading ? (
+              <div className="ai-conversations-empty">{t.loading}</div>
+            ) : conversations.length === 0 ? (
+              <div className="ai-conversations-empty">{t.empty}</div>
+            ) : (
+              conversations.map((conversation) => (
+                <div
+                  key={conversation.id}
+                  role="button"
+                  tabIndex={0}
+                  className={`ai-conversation-item ${
+                    selectedConversationId === conversation.id ? 'active' : ''
+                  }`}
+                  onClick={() => selectConversation(conversation.id)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      selectConversation(conversation.id);
+                    }
+                  }}
                 >
-                  <span>
-                    {question}
+                  <MessageSquare
+                    size={16}
+                    className="ai-conversation-icon"
+                  />
+
+                  <span className="ai-conversation-title">
+                    {conversation.title}
                   </span>
 
-                  <ArrowRight
-                    size={14}
-                    strokeWidth={1.8}
-                  />
-                </button>
-              )
+                  <button
+                    type="button"
+                    className="ai-delete-conversation"
+                    title={t.delete}
+                    aria-label={t.delete}
+                    disabled={deletingId === conversation.id}
+                    onClick={(event) =>
+                      deleteConversation(event, conversation.id)
+                    }
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              ))
             )}
           </div>
         </aside>
