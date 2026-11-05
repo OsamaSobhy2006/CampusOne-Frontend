@@ -34,3 +34,29 @@ export async function loginUser(email, password) {
 
     return data;
 }
+
+export async function getCurrentUser(){
+    const token = localStorage.getItem("accessToken");
+    if(!token)
+        throw new Error("User is not authenticated");
+
+    let response;
+    try {
+        response = await fetch(`${API_BASE_URL}/Auth/me`, {
+            method: 'GET',
+            headers: {
+                Accept: 'application/json',
+                Authorization: `Bearer ${token}`
+            }
+        });
+    } catch {
+        throw new Error("Unable to connect to the server.")
+    }
+
+    const data = await response.json().catch(() => null);
+
+    if(!response.ok)
+        throw new Error(data?.message || "Unable to get user information.");
+
+    return data;
+}

@@ -7,8 +7,7 @@ function LanguageSwitcher() {
   const toggleLanguage = () => {
     const newLanguage = language === 'en' ? 'ar' : 'en';
 
-    console.log('CURRENT:', language);
-    console.log('CHANGING TO:', newLanguage);
+
 
     setLanguage(newLanguage);
   };
