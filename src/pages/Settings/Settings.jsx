@@ -1,723 +1,700 @@
-import { useState } from 'react';
+
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, useNavigate, useParams } from 'react-router';
 import toast, { Toaster } from 'react-hot-toast';
+
 import {
-  ArrowRight,
-  Check,
-  ChevronRight,
-  HelpCircle,
-  Lock,
-  Shield,
-  User,
+    ArrowRight,
+    ChevronRight,
+    HelpCircle,
+    Lock,
+    Shield,
+    User,
 } from 'lucide-react';
+
+import {
+    getCurrentUser,
+    changePassword,
+    uploadProfilePicture,
+    getProfilePictureUrl,
+} from '../../services/authService';
+
+import { useLanguage } from '../../context/LanguageContext';
+
 import './Settings.css';
 
+const translations = {
+    en: {
+        settings: 'Settings',
+        subtitle: 'Manage your account settings and preferences.',
+        profile: 'Profile',
+        account: 'Account',
+        helpSupport: 'Help & Support',
+
+        profileInformation: 'Profile Information',
+        profileDescription: 'Manage your personal and academic information.',
+        loadingProfile: 'Loading profile information...',
+        unableLoadProfile: 'Unable to load profile information.',
+        user: 'User',
+        departmentNotSpecified: 'Department not specified',
+        academicYearNotSpecified: 'Academic year not specified',
+
+        fullName: 'Full Name',
+        university: 'University',
+        universityEmail: 'University Email',
+        faculty: 'Faculty',
+        academicYear: 'Academic Year',
+        studyInformation: 'Study Information',
+        department: 'Department',
+        year: 'Year',
+        section: 'Section',
+        notSpecified: 'Not specified',
+        managedByUniversity: 'Managed by university',
+
+        changeProfilePicture: 'Change Profile Picture',
+        uploadPhoto: 'Upload Photo',
+        uploading: 'Uploading...',
+        imageRequirements: 'JPG, PNG (Max 2MB)',
+
+        password: 'Password',
+        changePassword: 'Change Password',
+        accountSettings: 'Account Settings',
+        accountDescription: 'Manage your account credentials and security.',
+        accountInformation: 'Account Information',
+        loadingAccount: 'Loading account information...',
+        accountEmail: 'Account Email',
+        studentId: 'Student ID',
+        currentPassword: 'Current Password',
+        newPassword: 'New Password',
+        confirmNewPassword: 'Confirm New Password',
+        enterCurrentPassword: 'Enter current password',
+        enterNewPassword: 'Enter new password',
+        confirmPasswordPlaceholder: 'Confirm new password',
+
+        faq: 'Frequently Asked Questions',
+        faqDescription: 'Find answers to common questions about CampusOne.',
+        contactSupport: 'Contact Support',
+        supportDescription: 'Get help from the CampusOne support team.',
+        helpCenter: 'Help Center',
+        helpCenterDescription: 'Learn more about using CampusOne features.',
+
+        invalidImageType: 'Only JPG and PNG images are allowed.',
+        imageTooLarge: 'Image size must not exceed 2MB.',
+        uploadSuccess: 'Profile picture updated successfully.',
+        uploadError: 'Unable to upload profile picture.',
+        passwordFieldsRequired: 'Please fill in all password fields.',
+        passwordsMismatch: 'New passwords do not match.',
+        passwordSuccess: 'Password changed successfully.',
+        passwordError: 'Unable to change password.',
+        faqSoon: 'FAQ section will be available soon.',
+        supportOpened: 'Support request opened.',
+        helpSoon: 'CampusOne Help Center is coming soon.',
+        profileManaged: 'Your profile information is managed by the university.',
+    },
+
+    ar: {
+        settings: 'الإعدادات',
+        subtitle: 'إدارة إعدادات حسابك وتفضيلاتك.',
+        profile: 'الملف الشخصي',
+        account: 'الحساب',
+        helpSupport: 'المساعدة والدعم',
+
+        profileInformation: 'معلومات الملف الشخصي',
+        profileDescription: 'إدارة معلوماتك الشخصية والأكاديمية.',
+        loadingProfile: 'جاري تحميل بيانات الملف الشخصي...',
+        unableLoadProfile: 'تعذر تحميل بيانات الملف الشخصي.',
+        user: 'مستخدم',
+        departmentNotSpecified: 'القسم غير محدد',
+        academicYearNotSpecified: 'السنة الدراسية غير محددة',
+
+        fullName: 'الاسم بالكامل',
+        university: 'الجامعة',
+        universityEmail: 'البريد الإلكتروني الجامعي',
+        faculty: 'الكلية',
+        academicYear: 'السنة الدراسية',
+        studyInformation: 'المعلومات الدراسية',
+        department: 'القسم',
+        year: 'الفرقة',
+        section: 'الشعبة',
+        notSpecified: 'غير محدد',
+        managedByUniversity: 'تتم إدارته بواسطة الجامعة',
+
+        changeProfilePicture: 'تغيير الصورة الشخصية',
+        uploadPhoto: 'رفع صورة',
+        uploading: 'جاري الرفع...',
+        imageRequirements: 'JPG, PNG (بحد أقصى 2MB)',
+
+        password: 'كلمة المرور',
+        changePassword: 'تغيير كلمة المرور',
+        accountSettings: 'إعدادات الحساب',
+        accountDescription: 'إدارة بيانات اعتماد حسابك وأمانه.',
+        accountInformation: 'معلومات الحساب',
+        loadingAccount: 'جاري تحميل بيانات الحساب...',
+        accountEmail: 'البريد الإلكتروني للحساب',
+        studentId: 'الرقم التعريفي',
+        currentPassword: 'كلمة المرور الحالية',
+        newPassword: 'كلمة المرور الجديدة',
+        confirmNewPassword: 'تأكيد كلمة المرور الجديدة',
+        enterCurrentPassword: 'أدخل كلمة المرور الحالية',
+        enterNewPassword: 'أدخل كلمة المرور الجديدة',
+        confirmPasswordPlaceholder: 'أكد كلمة المرور الجديدة',
+
+        faq: 'الأسئلة الشائعة',
+        faqDescription: 'اعثر على إجابات للأسئلة الشائعة حول CampusOne.',
+        contactSupport: 'تواصل مع الدعم',
+        supportDescription: 'احصل على المساعدة من فريق دعم CampusOne.',
+        helpCenter: 'مركز المساعدة',
+        helpCenterDescription: 'تعرف على المزيد حول استخدام مميزات CampusOne.',
+
+        invalidImageType: 'يُسمح فقط بصور JPG و PNG.',
+        imageTooLarge: 'يجب ألا يتجاوز حجم الصورة 2MB.',
+        uploadSuccess: 'تم تحديث الصورة الشخصية بنجاح.',
+        uploadError: 'تعذر رفع الصورة الشخصية.',
+        passwordFieldsRequired: 'من فضلك أدخل جميع حقول كلمة المرور.',
+        passwordsMismatch: 'كلمتا المرور الجديدتان غير متطابقتين.',
+        passwordSuccess: 'تم تغيير كلمة المرور بنجاح.',
+        passwordError: 'تعذر تغيير كلمة المرور.',
+        faqSoon: 'قسم الأسئلة الشائعة سيكون متاحًا قريبًا.',
+        supportOpened: 'تم فتح طلب الدعم.',
+        helpSoon: 'مركز مساعدة CampusOne سيكون متاحًا قريبًا.',
+        profileManaged: 'تتم إدارة بيانات ملفك الشخصي بواسطة الجامعة.',
+    },
+};
+
 const settingsItems = [
-  {
-    key: 'profile',
-    label: 'Profile',
-    icon: User,
-  },
-  {
-    key: 'account',
-    label: 'Account',
-    icon: Shield,
-  },
-  {
-    key: 'help',
-    label: 'Help & Support',
-    icon: HelpCircle,
-  },
+    { key: 'profile', label: 'profile', icon: User },
+    { key: 'account', label: 'account', icon: Shield },
+    { key: 'help', label: 'helpSupport', icon: HelpCircle },
 ];
 
+function getInitials(firstName, lastName) {
+    return `${firstName?.charAt(0) || ''}${lastName?.charAt(0) || ''}`.toUpperCase() || 'U';
+}
+
 function Settings() {
-  const { section = 'profile' } = useParams();
-  const navigate = useNavigate();
+    const { section = 'profile' } = useParams();
+    const navigate = useNavigate();
+    const fileInputRef = useRef(null);
 
-  const [profile, setProfile] = useState({
-    fullName: 'Eman Bendary',
-    email: 'eman.bendary@zu.edu.eg',
-    phone: '+20 112 345 6789',
-    university: 'Zagazig University',
-    faculty: 'Faculty of Computers and Information',
-    academicYear: '3rd Year',
-    department: 'Computer Science',
-    year: '3rd Year',
-    section: 'Not specified',
-    about:
-      "I'm a Computer Science student at Zagazig University. Passionate about web development, problem solving and building useful digital solutions.",
-  });
+    const { language } = useLanguage();
+    const isArabic = language === 'ar';
+    const t = translations[isArabic ? 'ar' : 'en'];
 
-  const [password, setPassword] = useState({
-    current: '',
-    newPassword: '',
-    confirm: '',
-  });
+    const [user, setUser] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [uploading, setUploading] = useState(false);
+    const [imageVersion, setImageVersion] = useState(Date.now());
+    const [previewImage, setPreviewImage] = useState(null);
 
-  const handleProfileChange = (
-    field,
-    value
-  ) => {
-    setProfile((current) => ({
-      ...current,
-      [field]: value,
-    }));
-  };
-
-  const handleSaveProfile = () => {
-    toast.success(
-      'Profile changes saved successfully.'
-    );
-  };
-
-  const handleChangePassword = () => {
-    if (
-      !password.current ||
-      !password.newPassword ||
-      !password.confirm
-    ) {
-      toast.error(
-        'Please fill in all password fields.'
-      );
-
-      return;
-    }
-
-    if (
-      password.newPassword !==
-      password.confirm
-    ) {
-      toast.error(
-        'New passwords do not match.'
-      );
-
-      return;
-    }
-
-    setPassword({
-      current: '',
-      newPassword: '',
-      confirm: '',
+    const [password, setPassword] = useState({
+        current: '',
+        newPassword: '',
+        confirm: '',
     });
 
-    toast.success(
-      'Password changed successfully.'
+    useEffect(() => {
+        let active = true;
+
+        const loadProfile = async () => {
+            try {
+                setLoading(true);
+
+                const data = await getCurrentUser();
+
+                if (active) {
+                    setUser(data);
+                }
+            } catch (error) {
+                if (active) {
+                    toast.error(error.message || t.unableLoadProfile);
+                }
+            } finally {
+                if (active) {
+                    setLoading(false);
+                }
+            }
+        };
+
+        loadProfile();
+
+        return () => {
+            active = false;
+        };
+    }, []);
+
+    const profileImageUrl = user?.id
+        ? getProfilePictureUrl(user.id, imageVersion)
+        : null;
+
+    const displayImage = previewImage ||
+        (user?.profilePictureUrl ? profileImageUrl : null);
+
+    const handleProfilePictureUpload = async (event) => {
+        const file = event.target.files?.[0];
+
+        if (!file) return;
+
+        if (!['image/jpeg', 'image/png'].includes(file.type)) {
+            toast.error(t.invalidImageType);
+            event.target.value = '';
+            return;
+        }
+
+        if (file.size > 2 * 1024 * 1024) {
+            toast.error(t.imageTooLarge);
+            event.target.value = '';
+            return;
+        }
+
+        const previewUrl = URL.createObjectURL(file);
+        setPreviewImage(previewUrl);
+
+        try {
+            setUploading(true);
+
+            const result = await uploadProfilePicture(file);
+
+            setUser((current) => ({
+                ...current,
+                profilePictureUrl: result.profilePictureUrl,
+            }));
+
+            setImageVersion(Date.now());
+            toast.success(t.uploadSuccess);
+        } catch (error) {
+            toast.error(error.message || t.uploadError);
+        } finally {
+            URL.revokeObjectURL(previewUrl);
+            setPreviewImage(null);
+            setUploading(false);
+            event.target.value = '';
+        }
+    };
+
+    const handleChangePassword = async () => {
+        if (!password.current || !password.newPassword || !password.confirm) {
+            toast.error(t.passwordFieldsRequired);
+            return;
+        }
+
+        if (password.newPassword !== password.confirm) {
+            toast.error(t.passwordsMismatch);
+            return;
+        }
+
+        try {
+            await changePassword(
+                password.current,
+                password.newPassword,
+                password.confirm
+            );
+
+            setPassword({
+                current: '',
+                newPassword: '',
+                confirm: '',
+            });
+
+            toast.success(t.passwordSuccess);
+        } catch (error) {
+            toast.error(error.message || t.passwordError);
+        }
+    };
+
+    const renderProfile = () => (
+        <div className="settings-panel">
+            <div className="settings-panel-header">
+                <div>
+                    <span>{t.profileInformation}</span>
+                    <p>{t.profileDescription}</p>
+                </div>
+            </div>
+
+            {loading ? (
+                <div className="settings-loading">
+                    {t.loadingProfile}
+                </div>
+            ) : !user ? (
+                <div className="settings-error">
+                    {t.unableLoadProfile}
+                </div>
+            ) : (
+                <>
+                    <div className="profile-summary">
+                        <div className="profile-avatar">
+                            {displayImage ? (
+                                <img src={displayImage} alt="Profile" />
+                            ) : (
+                                getInitials(user.firstName, user.lastName)
+                            )}
+                        </div>
+
+                        <div className="profile-summary-info">
+                            <h2>{user.fullName}</h2>
+
+                            <span>
+                                {user.roles?.join(', ') || t.user}
+                            </span>
+
+                            <small>
+                                {user.department || t.departmentNotSpecified}
+                                {' · '}
+                                {user.academicYear || t.academicYearNotSpecified}
+                            </small>
+                        </div>
+                    </div>
+
+                    <div className="profile-fields">
+                        <div className="settings-field readonly-field">
+                            <label>{t.fullName}</label>
+                            <input value={user.fullName || ''} readOnly />
+                        </div>
+
+                        <div className="settings-field readonly-field">
+                            <label>{t.university}</label>
+                            <input value="Zagazig University" readOnly />
+                        </div>
+
+                        <div className="settings-field readonly-field">
+                            <label>{t.universityEmail}</label>
+                            <input value={user.email || ''} readOnly />
+                        </div>
+
+                        <div className="settings-field readonly-field">
+                            <label>{t.faculty}</label>
+                            <input
+                                value="Faculty of computer and informatics"
+                                readOnly
+                            />
+                        </div>
+
+                        <div className="settings-field readonly-field">
+                            <label>{t.academicYear}</label>
+                            <input
+                                value={user.academicYear || t.notSpecified}
+                                readOnly
+                            />
+                        </div>
+                    </div>
+
+                    <div className="study-information">
+                        <h3>{t.studyInformation}</h3>
+
+                        <div className="study-grid">
+                            <div className="settings-field readonly-field">
+                                <label>{t.department}</label>
+                                <input
+                                    value={user.department || t.notSpecified}
+                                    readOnly
+                                />
+                            </div>
+
+                            <div className="settings-field readonly-field">
+                                <label>{t.year}</label>
+                                <input
+                                    value={user.academicYear || t.notSpecified}
+                                    readOnly
+                                />
+                            </div>
+
+                            <div className="settings-field readonly-field">
+                                <label>{t.section}</label>
+                                <input
+                                    value={user.section || t.notSpecified}
+                                    readOnly
+                                />
+                            </div>
+                        </div>
+                    </div>
+                </>
+            )}
+        </div>
     );
-  };
 
-  const renderProfile = () => (
-    <div className="settings-panel">
-      <div className="settings-panel-header">
-        <div>
-          <span>
-            Profile Information
-          </span>
-
-          <p>
-            Manage your personal and academic information.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          className="settings-edit-button"
-          onClick={() =>
-            toast(
-              'You can edit your editable information below.'
-            )
-          }
-        >
-          Edit
-
-          <ArrowRight
-            size={15}
-            strokeWidth={1.8}
-          />
-        </button>
-      </div>
-
-      <div className="profile-summary">
-        <div className="profile-avatar">
-          EB
-        </div>
-
-        <div className="profile-summary-info">
-          <h2>
-            {profile.fullName}
-          </h2>
-
-          <span>
-            Student
-          </span>
-
-          <small>
-            Computer Science · 3rd Year
-          </small>
-        </div>
-      </div>
-
-      <div className="profile-fields">
-        <div className="settings-field readonly-field">
-          <label>
-            Full Name
-          </label>
-
-          <input
-            value={profile.fullName}
-            readOnly
-          />
-        </div>
-
-        <div className="settings-field readonly-field">
-          <label>
-            University
-          </label>
-
-          <input
-            value={profile.university}
-            readOnly
-          />
-        </div>
-
-        <div className="settings-field readonly-field">
-          <label>
-            University Email
-          </label>
-
-          <input
-            value={profile.email}
-            readOnly
-          />
-        </div>
-
-        <div className="settings-field readonly-field">
-          <label>
-            Faculty
-          </label>
-
-          <input
-            value={profile.faculty}
-            readOnly
-          />
-        </div>
-
-        <div className="settings-field">
-          <label>
-            Phone Number
-          </label>
-
-          <input
-            value={profile.phone}
-            onChange={(event) =>
-              handleProfileChange(
-                'phone',
-                event.target.value
-              )
-            }
-          />
-        </div>
-
-        <div className="settings-field readonly-field">
-          <label>
-            Academic Year
-          </label>
-
-          <input
-            value={profile.academicYear}
-            readOnly
-          />
-        </div>
-      </div>
-
-      <div className="study-information">
-        <h3>
-          Study Information
-        </h3>
-
-        <div className="study-grid">
-          <div className="settings-field readonly-field">
-            <label>
-              Department
-            </label>
-
-            <input
-              value={profile.department}
-              readOnly
-            />
-          </div>
-
-          <div className="settings-field readonly-field">
-            <label>
-              Year
-            </label>
-
-            <input
-              value={profile.year}
-              readOnly
-            />
-          </div>
-
-          <div className="settings-field readonly-field">
-            <label>
-              Section
-            </label>
-
-            <input
-              value={profile.section}
-              readOnly
-            />
-          </div>
-        </div>
-
-        <div className="settings-field about-field">
-          <label>
-            About Me
-          </label>
-
-          <textarea
-            value={profile.about}
-            onChange={(event) =>
-              handleProfileChange(
-                'about',
-                event.target.value
-              )
-            }
-          />
-        </div>
-      </div>
-
-      <button
-        type="button"
-        className="save-settings-button"
-        onClick={handleSaveProfile}
-      >
-        <Check
-          size={16}
-          strokeWidth={2}
-        />
-
-        Save Changes
-      </button>
-    </div>
-  );
-
-  const renderAccount = () => (
-    <div className="settings-panel">
-      <div className="settings-panel-header">
-        <div>
-          <span>
-            Account Settings
-          </span>
-
-          <p>
-            Manage your account credentials and security.
-          </p>
-        </div>
-      </div>
-
-      <div className="account-section">
-        <h3>
-          Account Information
-        </h3>
-
-        <div className="account-info-row">
-          <span>
-            Account Email
-          </span>
-
-          <strong>
-            {profile.email}
-          </strong>
-        </div>
-
-        <div className="account-info-row">
-          <span>
-            Account Type
-          </span>
-
-          <strong>
-            Student
-          </strong>
-        </div>
-
-        <div className="account-info-row">
-          <span>
-            Student ID
-          </span>
-
-          <strong>
-            CS-2025-001
-          </strong>
-        </div>
-      </div>
-
-      <div className="password-section">
-        <h3>
-          Change Password
-        </h3>
-
-        <div className="password-fields">
-          <div className="settings-field">
-            <label>
-              Current Password
-            </label>
-
-            <input
-              type="password"
-              value={password.current}
-              onChange={(event) =>
-                setPassword({
-                  ...password,
-                  current:
-                    event.target.value,
-                })
-              }
-              placeholder="Enter current password"
-            />
-          </div>
-
-          <div className="settings-field">
-            <label>
-              New Password
-            </label>
-
-            <input
-              type="password"
-              value={password.newPassword}
-              onChange={(event) =>
-                setPassword({
-                  ...password,
-                  newPassword:
-                    event.target.value,
-                })
-              }
-              placeholder="Enter new password"
-            />
-          </div>
-
-          <div className="settings-field">
-            <label>
-              Confirm New Password
-            </label>
-
-            <input
-              type="password"
-              value={password.confirm}
-              onChange={(event) =>
-                setPassword({
-                  ...password,
-                  confirm:
-                    event.target.value,
-                })
-              }
-              placeholder="Confirm new password"
-            />
-          </div>
-        </div>
-
-        <button
-          type="button"
-          className="save-settings-button"
-          onClick={handleChangePassword}
-        >
-          <Lock
-            size={16}
-            strokeWidth={1.8}
-          />
-
-          Change Password
-        </button>
-      </div>
-    </div>
-  );
-
-  const renderHelp = () => (
-    <div className="settings-panel">
-      <div className="settings-panel-header">
-        <div>
-          <span>
-            Help & Support
-          </span>
-
-          <p>
-            Find answers or contact the CampusOne support team.
-          </p>
-        </div>
-      </div>
-
-      <div className="help-options">
-        <button
-          type="button"
-          className="help-card"
-          onClick={() =>
-            toast(
-              'FAQ section will be available soon.'
-            )
-          }
-        >
-          <div>
-            <strong>
-              Frequently Asked Questions
-            </strong>
-
-            <span>
-              Find answers to common questions about CampusOne.
-            </span>
-          </div>
-
-          <ChevronRight
-            size={19}
-            strokeWidth={1.8}
-          />
-        </button>
-
-        <button
-          type="button"
-          className="help-card"
-          onClick={() =>
-            toast.success(
-              'Support request opened.'
-            )
-          }
-        >
-          <div>
-            <strong>
-              Contact Support
-            </strong>
-
-            <span>
-              Get help from the CampusOne support team.
-            </span>
-          </div>
-
-          <ChevronRight
-            size={19}
-            strokeWidth={1.8}
-          />
-        </button>
-
-        <button
-          type="button"
-          className="help-card"
-          onClick={() =>
-            toast(
-              'CampusOne Help Center is coming soon.'
-            )
-          }
-        >
-          <div>
-            <strong>
-              Help Center
-            </strong>
-
-            <span>
-              Learn more about using CampusOne features.
-            </span>
-          </div>
-
-          <ChevronRight
-            size={19}
-            strokeWidth={1.8}
-          />
-        </button>
-      </div>
-    </div>
-  );
-
-  const renderSection = () => {
-    switch (section) {
-      case 'account':
-        return renderAccount();
-
-      case 'help':
-        return renderHelp();
-
-      case 'profile':
-      default:
-        return renderProfile();
-    }
-  };
-
-  return (
-    <div className="settings-page">
-      <Toaster
-        position="top-right"
-        toastOptions={{
-          duration: 2500,
-        }}
-      />
-
-      <div className="settings-page-header">
-        <div className="settings-title-icon">
-          <User
-            size={29}
-            strokeWidth={1.8}
-          />
-        </div>
-
-        <div>
-          <h1>
-            Settings
-          </h1>
-
-          <p>
-            Manage your account settings and preferences.
-          </p>
-        </div>
-      </div>
-
-      <div className="settings-layout">
-        <aside className="settings-navigation">
-          {settingsItems.map(
-            (item) => {
-              const Icon = item.icon;
-
-              return (
-                <NavLink
-                  key={item.key}
-                  to={`/settings/${item.key}`}
-                  className={({ isActive }) =>
-                    `settings-nav-item ${
-                      isActive ||
-                      (item.key === 'profile' &&
-                        section === 'profile')
-                        ? 'active'
-                        : ''
-                    }`
-                  }
+    const renderAccount = () => (
+        <div className="settings-panel">
+            <div className="settings-panel-header">
+                <div>
+                    <span>{t.accountSettings}</span>
+                    <p>{t.accountDescription}</p>
+                </div>
+            </div>
+
+            <div className="account-section">
+                <h3>{t.accountInformation}</h3>
+
+                {loading ? (
+                    <div className="settings-loading">
+                        {t.loadingAccount}
+                    </div>
+                ) : (
+                    <>
+                        <div className="account-info-row">
+                            <span>{t.accountEmail}</span>
+                            <strong>{user?.email || 'Not available'}</strong>
+                        </div>
+
+                        <div className="account-info-row">
+                            <span>{t.studentId}</span>
+                            <strong>{user?.id || 'Not available'}</strong>
+                        </div>
+                    </>
+                )}
+            </div>
+
+            <div className="password-section">
+                <h3>{t.changePassword}</h3>
+
+                <div className="password-fields">
+                    <div className="settings-field">
+                        <label>{t.currentPassword}</label>
+                        <input
+                            type="password"
+                            value={password.current}
+                            onChange={(event) =>
+                                setPassword({
+                                    ...password,
+                                    current: event.target.value,
+                                })
+                            }
+                            placeholder={t.enterCurrentPassword}
+                        />
+                    </div>
+
+                    <div className="settings-field">
+                        <label>{t.newPassword}</label>
+                        <input
+                            type="password"
+                            value={password.newPassword}
+                            onChange={(event) =>
+                                setPassword({
+                                    ...password,
+                                    newPassword: event.target.value,
+                                })
+                            }
+                            placeholder={t.enterNewPassword}
+                        />
+                    </div>
+
+                    <div className="settings-field">
+                        <label>{t.confirmNewPassword}</label>
+                        <input
+                            type="password"
+                            value={password.confirm}
+                            onChange={(event) =>
+                                setPassword({
+                                    ...password,
+                                    confirm: event.target.value,
+                                })
+                            }
+                            placeholder={t.confirmPasswordPlaceholder}
+                        />
+                    </div>
+                </div>
+
+                <button
+                    type="button"
+                    className="save-settings-button"
+                    onClick={handleChangePassword}
                 >
-                  <Icon
-                    size={19}
-                    strokeWidth={1.8}
-                  />
+                    <Lock size={16} strokeWidth={1.8} />
+                    {t.changePassword}
+                </button>
+            </div>
+        </div>
+    );
 
-                  <span>
-                    {item.label}
-                  </span>
-                </NavLink>
-              );
-            }
-          )}
-        </aside>
-
-        <main className="settings-main">
-          {renderSection()}
-        </main>
-
-        <aside className="settings-right">
-          <div className="settings-side-card">
-            <div className="settings-side-card-header">
-              <span>
-                Change Profile Picture
-              </span>
-
-              <ArrowRight
-                size={15}
-                strokeWidth={1.8}
-              />
+    const renderHelp = () => (
+        <div className="settings-panel">
+            <div className="settings-panel-header">
+                <div>
+                    <span>{t.helpSupport}</span>
+                    <p>{t.helpCenterDescription}</p>
+                </div>
             </div>
 
-            <button
-              type="button"
-              className="profile-upload"
-              onClick={() =>
-                toast(
-                  'Profile picture upload will be connected to the backend later.'
-                )
-              }
-            >
-              <User
-                size={29}
-                strokeWidth={1.6}
-              />
+            <div className="help-options">
+                <button
+                    type="button"
+                    className="help-card"
+                    onClick={() => toast(t.faqSoon)}
+                >
+                    <div>
+                        <strong>{t.faq}</strong>
+                        <span>{t.faqDescription}</span>
+                    </div>
+                    <ChevronRight size={19} strokeWidth={1.8} />
+                </button>
 
-              <strong>
-                Upload Photo
-              </strong>
+                <button
+                    type="button"
+                    className="help-card"
+                    onClick={() => toast.success(t.supportOpened)}
+                >
+                    <div>
+                        <strong>{t.contactSupport}</strong>
+                        <span>{t.supportDescription}</span>
+                    </div>
+                    <ChevronRight size={19} strokeWidth={1.8} />
+                </button>
 
-              <small>
-                JPG, PNG (Max 2MB)
-              </small>
-            </button>
-          </div>
+                <button
+                    type="button"
+                    className="help-card"
+                    onClick={() => toast(t.helpSoon)}
+                >
+                    <div>
+                        <strong>{t.helpCenter}</strong>
+                        <span>{t.helpCenterDescription}</span>
+                    </div>
+                    <ChevronRight size={19} strokeWidth={1.8} />
+                </button>
+            </div>
+        </div>
+    );
 
-          <div className="settings-side-card">
-            <div className="settings-side-card-header">
-              <span>
-                Password
-              </span>
+    const renderSection = () => {
+        switch (section) {
+            case 'account':
+                return renderAccount();
 
-              <ArrowRight
-                size={15}
-                strokeWidth={1.8}
-              />
+            case 'help':
+                return renderHelp();
+
+            case 'profile':
+            default:
+                return renderProfile();
+        }
+    };
+
+    return (
+        <div
+            className={`settings-page ${isArabic ? 'settings-rtl' : 'settings-ltr'}`}
+            dir={isArabic ? 'rtl' : 'ltr'}
+            lang={language}
+        >
+            <Toaster
+                position={isArabic ? 'top-left' : 'top-right'}
+                toastOptions={{ duration: 2500 }}
+            />
+
+            <div className="settings-page-header">
+                <div className="settings-title-icon">
+                    <User size={29} strokeWidth={1.8} />
+                </div>
+
+                <div>
+                    <h1>{t.settings}</h1>
+                    <p>{t.subtitle}</p>
+                </div>
             </div>
 
-            <button
-              type="button"
-              className="side-action-button"
-              onClick={() =>
-                navigate(
-                  '/settings/account'
-                )
-              }
-            >
-              <Lock
-                size={17}
-                strokeWidth={1.8}
-              />
+            <div className="settings-layout">
+                <aside className="settings-navigation">
+                    {settingsItems.map((item) => {
+                        const Icon = item.icon;
 
-              <span>
-                Change Password
-              </span>
+                        return (
+                            <NavLink
+                                key={item.key}
+                                to={`/settings/${item.key}`}
+                                className={({ isActive }) =>
+                                    `settings-nav-item ${
+                                        isActive ||
+                                        (item.key === 'profile' &&
+                                            section === 'profile')
+                                            ? 'active'
+                                            : ''
+                                    }`
+                                }
+                            >
+                                <Icon size={19} strokeWidth={1.8} />
+                                <span>{t[item.label]}</span>
+                            </NavLink>
+                        );
+                    })}
+                </aside>
 
-              <ArrowRight
-                size={16}
-                strokeWidth={1.8}
-              />
-            </button>
-          </div>
+                <main className="settings-main">
+                    {renderSection()}
+                </main>
 
-          <div className="settings-side-card support-card">
-            <div className="settings-side-card-header">
-              <span>
-                Help & Support
-              </span>
+                <aside className="settings-right">
+                    <div className="settings-side-card">
+                        <div className="settings-side-card-header">
+                            <span>{t.changeProfilePicture}</span>
+                            <ArrowRight size={15} strokeWidth={1.8} />
+                        </div>
 
-              <ArrowRight
-                size={15}
-                strokeWidth={1.8}
-              />
+                        <input
+                            ref={fileInputRef}
+                            type="file"
+                            accept="image/jpeg,image/png"
+                            hidden
+                            onChange={handleProfilePictureUpload}
+                        />
+
+                        <button
+                            type="button"
+                            className="profile-upload"
+                            onClick={() => fileInputRef.current?.click()}
+                            disabled={uploading}
+                        >
+                            {displayImage ? (
+                                <img
+                                    className="profile-upload-preview"
+                                    src={displayImage}
+                                    alt="Profile preview"
+                                />
+                            ) : (
+                                <User size={29} strokeWidth={1.6} />
+                            )}
+
+                            <strong>
+                                {uploading ? t.uploading : t.uploadPhoto}
+                            </strong>
+
+                            <small>{t.imageRequirements}</small>
+                        </button>
+                    </div>
+
+                    <div className="settings-side-card">
+                        <div className="settings-side-card-header">
+                            <span>{t.password}</span>
+                            <ArrowRight size={15} strokeWidth={1.8} />
+                        </div>
+
+                        <button
+                            type="button"
+                            className="side-action-button"
+                            onClick={() => navigate('/settings/account')}
+                        >
+                            <Lock size={17} strokeWidth={1.8} />
+                            <span>{t.changePassword}</span>
+                            <ArrowRight size={16} strokeWidth={1.8} />
+                        </button>
+                    </div>
+
+                    <div className="settings-side-card support-card">
+                        <div className="settings-side-card-header">
+                            <span>{t.helpSupport}</span>
+                            <ArrowRight size={15} strokeWidth={1.8} />
+                        </div>
+
+                        <button
+                            type="button"
+                            className="side-action-button"
+                            onClick={() => navigate('/settings/help')}
+                        >
+                            <HelpCircle size={17} strokeWidth={1.8} />
+                            <span>{t.contactSupport}</span>
+                            <ArrowRight size={16} strokeWidth={1.8} />
+                        </button>
+                    </div>
+                </aside>
             </div>
-
-            <button
-              type="button"
-              className="side-action-button"
-              onClick={() =>
-                navigate(
-                  '/settings/help'
-                )
-              }
-            >
-              <HelpCircle
-                size={17}
-                strokeWidth={1.8}
-              />
-
-              <span>
-                Contact Support
-              </span>
-
-              <ArrowRight
-                size={16}
-                strokeWidth={1.8}
-              />
-            </button>
-          </div>
-        </aside>
-      </div>
-    </div>
-  );
+        </div>
+    );
 }
 
 export default Settings;
