@@ -1,427 +1,1062 @@
-import { useState } from 'react';
+
 import {
-  Search,
-  Send,
-} from 'lucide-react';
-import './Chat.css';
+    useCallback,
+    useEffect,
+    useMemo,
+    useRef,
+    useState
+} from "react";
 
-const initialConversations = [
-  {
-    id: 1,
-    name: 'Professor Ahmed Ali',
-    initials: 'PA',
-    status: 'Online',
-    preview: "Hello Eman, I've reviewed your project.",
-    unread: 1,
-    messages: [
-      {
-        id: 1,
-        sender: 'other',
-        text: "Hello Eman, I've reviewed your project proposal. It looks solid. Can we discuss the methodology tomorrow at 11 AM?",
-        time: '10:42 AM',
-      },
-      {
-        id: 2,
-        sender: 'me',
-        text: "Yes, Professor. Tomorrow at 11 AM works for me. I'll be ready.",
-        time: '10:45 AM',
-      },
-      {
-        id: 3,
-        sender: 'other',
-        text: 'Great. See you then. The link is in the calendar invite.',
-        time: '10:47 AM',
-      },
-    ],
-  },
-  {
-    id: 2,
-    name: 'Dr. Sarah Johnson',
-    initials: 'DS',
-    status: 'Online',
-    preview: 'See you tomorrow. The link is in...',
-    unread: 2,
-    messages: [
-      {
-        id: 1,
-        sender: 'other',
-        text: 'Hi Eman, are you available tomorrow?',
-        time: '9:30 AM',
-      },
-      {
-        id: 2,
-        sender: 'me',
-        text: 'Yes, I should be available.',
-        time: '9:35 AM',
-      },
-    ],
-  },
-  {
-    id: 3,
-    name: 'Study Group: CS301',
-    initials: 'SG',
-    status: 'Online',
-    preview: 'See you tomorrow. The link is in...',
-    unread: 3,
-    messages: [
-      {
-        id: 1,
-        sender: 'other',
-        text: 'Guys, are we meeting tomorrow for CS301?',
-        time: '8:20 AM',
-      },
-      {
-        id: 2,
-        sender: 'me',
-        text: 'Yes, I think 2 PM works for everyone.',
-        time: '8:25 AM',
-      },
-    ],
-  },
-  {
-    id: 4,
-    name: 'Fatima Hassan',
-    initials: 'FH',
-    status: 'Online',
-    preview: 'See you tomorrow. The link is in...',
-    unread: 4,
-    messages: [
-      {
-        id: 1,
-        sender: 'other',
-        text: 'Hey! Did you finish the assignment?',
-        time: 'Yesterday',
-      },
-    ],
-  },
-  {
-    id: 5,
-    name: 'Khaled Omar',
-    initials: 'KO',
-    status: 'Online',
-    preview: 'See you tomorrow. The link is in...',
-    unread: 5,
-    messages: [
-      {
-        id: 1,
-        sender: 'other',
-        text: 'I sent you the notes from yesterday.',
-        time: 'Yesterday',
-      },
-    ],
-  },
-  {
-    id: 6,
-    name: 'Omar Badr',
-    initials: 'OB',
-    status: 'Online',
-    preview: 'See you tomorrow. The link is in...',
-    unread: 6,
-    messages: [
-      {
-        id: 1,
-        sender: 'other',
-        text: 'Let me know when you are free.',
-        time: 'Yesterday',
-      },
-    ],
-  },
-];
+import {
+    Search,
+    Send,
+    X,
+    MessageSquarePlus,
+    LoaderCircle
+} from "lucide-react";
 
-const fakeReplies = [
-  'Sure, that sounds good.',
-  'Okay, I will check that and get back to you.',
-  'Sounds great! Thank you.',
-  'Yes, I understand. I will take care of it.',
-  'Perfect. I will let you know once I have an update.',
-  'Alright, see you then.',
-];
+import { useLanguage } from "../../context/LanguageContext";
+
+import {
+    searchChatUsers,
+    getConversations,
+    createPrivateConversation,
+    getMessages,
+    sendMessage as sendChatMessage
+} from "../../services/chatService";
+
+import { getProfilePictureUrl } from "../../services/authService";
+
+import "./Chat.css";
+
+const PAGE_SIZE = 20;
+
+const translations = {
+    en: {
+        messages: "Messages",
+        newChat: "New Chat",
+        searchContacts: "Search conversations",
+        searchUsers: "Search by name or email...",
+        professors: "Professors",
+        students: "Students",
+        staff: "Staff",
+        noConversations: "No conversations yet",
+        noUsers: "No users found",
+        selectConversation: "Select a conversation to start messaging",
+        typeMessage: "Type your message here...",
+        loading: "Loading...",
+        loadingMessages: "Loading messages...",
+        sending: "Sending...",
+        createError: "Unable to create conversation.",
+        messageError: "Unable to send message.",
+        usersError: "Unable to load users.",
+        conversationsError: "Unable to load conversations.",
+        messagesError: "Unable to load messages.",
+        close: "Close",
+        noMessages: "No messages yet. Say hello!",
+        loadingMore: "Loading more conversations..."
+    },
+
+    ar: {
+        messages: "الرسائل",
+        newChat: "محادثة جديدة",
+        searchContacts: "ابحث في المحادثات",
+        searchUsers: "ابحث بالاسم أو البريد الإلكتروني...",
+        professors: "أعضاء هيئة التدريس",
+        students: "الطلاب",
+        staff: "الموظفون",
+        noConversations: "لا توجد محادثات حتى الآن",
+        noUsers: "لم يتم العثور على مستخدمين",
+        selectConversation: "اختر محادثة لبدء المراسلة",
+        typeMessage: "اكتب رسالتك هنا...",
+        loading: "جاري التحميل...",
+        loadingMessages: "جاري تحميل الرسائل...",
+        sending: "جاري الإرسال...",
+        createError: "تعذر إنشاء المحادثة",
+        messageError: "تعذر إرسال الرسالة",
+        usersError: "تعذر تحميل المستخدمين",
+        conversationsError: "تعذر تحميل المحادثات",
+        messagesError: "تعذر تحميل الرسائل",
+        close: "إغلاق",
+        noMessages: "لا توجد رسائل حتى الآن. ابدأ بالتحية!",
+        loadingMore: "جاري تحميل المزيد من المحادثات..."
+    }
+};
+
+function getInitials(name = "") {
+    return name
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map(part => part[0] || "")
+        .join("")
+        .toUpperCase();
+}
+
+function formatMessageTime(date, language) {
+    if (!date) return "";
+
+    return new Date(date).toLocaleTimeString(
+        language === "ar" ? "ar-EG" : "en-US",
+        {
+            hour: "numeric",
+            minute: "2-digit"
+        }
+    );
+}
+
+function getCurrentUserId() {
+    try {
+        const token = localStorage.getItem("accessToken");
+
+        if (!token) return null;
+
+        const payload = JSON.parse(
+            atob(
+                token
+                    .split(".")[1]
+                    .replace(/-/g, "+")
+                    .replace(/_/g, "/")
+            )
+        );
+
+        return (
+            payload.nameid ||
+            payload.sub ||
+            payload[
+                "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"
+            ] ||
+            null
+        );
+    } catch {
+        return null;
+    }
+}
+
+/* User Avatar */
+function UserAvatar({ userId, name, className }) {
+    const [image, setImage] = useState({
+        userId: null,
+        src: null
+    });
+
+    useEffect(() => {
+        let active = true;
+        let objectUrl = null;
+
+        setImage({
+            userId,
+            src: null
+        });
+
+        if (!userId) {
+            return () => {
+                active = false;
+            };
+        }
+
+        const loadProfilePicture = async () => {
+            try {
+                const token = localStorage.getItem("accessToken");
+
+                if (!token) return;
+
+                const response = await fetch(
+                    getProfilePictureUrl(userId),
+                    {
+                        method: "GET",
+                        headers: {
+                            Authorization: `Bearer ${token}`
+                        },
+                        cache: "no-store"
+                    }
+                );
+
+                // User has no profile picture.
+                if (response.status === 404) {
+                    return;
+                }
+
+                if (!response.ok) {
+                    throw new Error(
+                        `Profile picture request failed: ${response.status}`
+                    );
+                }
+
+                const blob = await response.blob();
+
+                if (!blob.type.startsWith("image/")) {
+                    throw new Error("Invalid profile picture format");
+                }
+
+                objectUrl = URL.createObjectURL(blob);
+
+                if (active) {
+                    setImage({
+                        userId,
+                        src: objectUrl
+                    });
+                }
+            } catch (error) {
+                if (active) {
+                    console.warn(
+                        `Could not load profile picture for ${userId}:`,
+                        error
+                    );
+                }
+            }
+        };
+
+        loadProfilePicture();
+
+        return () => {
+            active = false;
+
+            if (objectUrl) {
+                URL.revokeObjectURL(objectUrl);
+            }
+        };
+    }, [userId]);
+
+    // Never display the previous user's image.
+    const currentImage =
+        image.userId === userId ? image.src : null;
+
+    return (
+        <div className={className}>
+            {currentImage ? (
+                <img
+                    src={currentImage}
+                    alt={name || "User"}
+                />
+            ) : (
+                getInitials(name)
+            )}
+        </div>
+    );
+}
 
 function Chat() {
-  const [conversations, setConversations] = useState(initialConversations);
+    const { language } = useLanguage();
 
-  const [selectedConversationId, setSelectedConversationId] = useState(1);
+    const isArabic = language === "ar";
+    const t = translations[isArabic ? "ar" : "en"];
 
-  const [searchTerm, setSearchTerm] = useState('');
-
-  const [message, setMessage] = useState('');
-
-  const selectedConversation =
-    conversations.find(
-      (conversation) =>
-        conversation.id === selectedConversationId
+    const currentUserId = useMemo(
+        () => getCurrentUserId(),
+        []
     );
 
-  const filteredConversations =
-    conversations.filter((conversation) =>
-      conversation.name
-        .toLowerCase()
-        .includes(searchTerm.toLowerCase())
+    const [conversations, setConversations] = useState([]);
+    const [selectedConversationId, setSelectedConversationId] = useState(null);
+    const [messages, setMessages] = useState([]);
+
+    const [conversationSearch, setConversationSearch] = useState("");
+    const [message, setMessage] = useState("");
+
+    const [loadingConversations, setLoadingConversations] = useState(true);
+    const [loadingMore, setLoadingMore] = useState(false);
+    const [loadingMessages, setLoadingMessages] = useState(false);
+    const [sending, setSending] = useState(false);
+
+    const [page, setPage] = useState(1);
+    const [hasNextPage, setHasNextPage] = useState(false);
+
+    const [messagesReloadKey, setMessagesReloadKey] = useState(0);
+
+    const [showNewChat, setShowNewChat] = useState(false);
+    const [activeCategory, setActiveCategory] = useState("Student");
+    const [userSearch, setUserSearch] = useState("");
+    const [users, setUsers] = useState([]);
+    const [loadingUsers, setLoadingUsers] = useState(false);
+    const [creatingConversation, setCreatingConversation] = useState(false);
+
+    const [error, setError] = useState("");
+
+    const conversationListRef = useRef(null);
+    const messagesAreaRef = useRef(null);
+    const searchTimeoutRef = useRef(null);
+
+    const selectedConversation = conversations.find(
+        conversation => conversation.id === selectedConversationId
     );
 
-  const selectConversation = (conversationId) => {
-    setSelectedConversationId(conversationId);
+    const filteredConversations = conversations.filter(conversation =>
+        conversation.otherUserName
+            ?.toLowerCase()
+            .includes(conversationSearch.toLowerCase())
+    );
 
-    setConversations((current) =>
-      current.map((conversation) =>
-        conversation.id === conversationId
-          ? {
-              ...conversation,
-              unread: 0,
+    /* Load Conversations */
+    const loadConversations = useCallback(
+        async (requestedPage = 1) => {
+            try {
+                if (requestedPage === 1) {
+                    setLoadingConversations(true);
+                } else {
+                    setLoadingMore(true);
+                }
+
+                setError("");
+
+                const data = await getConversations(
+                    requestedPage,
+                    PAGE_SIZE
+                );
+
+                const items = data.items || [];
+
+                setConversations(current => {
+                    if (requestedPage === 1) {
+                        return items;
+                    }
+
+                    const existingIds = new Set(
+                        current.map(item => item.id)
+                    );
+
+                    return [
+                        ...current,
+                        ...items.filter(
+                            item => !existingIds.has(item.id)
+                        )
+                    ];
+                });
+
+                setPage(data.page || requestedPage);
+                setHasNextPage(Boolean(data.hasNextPage));
+
+                if (requestedPage === 1 && items.length > 0) {
+                    setSelectedConversationId(current =>
+                        current || items[0].id
+                    );
+                }
+            } catch (err) {
+                setError(
+                    err.message || t.conversationsError
+                );
+            } finally {
+                setLoadingConversations(false);
+                setLoadingMore(false);
             }
-          : conversation
-      )
+        },
+        [t.conversationsError]
     );
-  };
 
-  const sendMessage = () => {
-    const trimmedMessage =
-      message.trim();
+    useEffect(() => {
+        loadConversations(1);
+    }, [loadConversations]);
 
-    if (!trimmedMessage) {
-      return;
-    }
-
-    const userMessage = {
-      id: Date.now(),
-      sender: 'me',
-      text: trimmedMessage,
-      time: new Date().toLocaleTimeString(
-        [],
-        {
-          hour: 'numeric',
-          minute: '2-digit',
+    /* Load More Conversations */
+    const loadMoreConversations = useCallback(() => {
+        if (
+            loadingConversations ||
+            loadingMore ||
+            !hasNextPage
+        ) {
+            return;
         }
-      ),
+
+        loadConversations(page + 1);
+    }, [
+        loadingConversations,
+        loadingMore,
+        hasNextPage,
+        page,
+        loadConversations
+    ]);
+
+    const handleConversationScroll = () => {
+        const element = conversationListRef.current;
+
+        if (!element) return;
+
+        const nearBottom =
+            element.scrollTop + element.clientHeight >=
+            element.scrollHeight - 60;
+
+        if (nearBottom) {
+            loadMoreConversations();
+        }
     };
 
-    setConversations((current) =>
-      current.map((conversation) =>
-        conversation.id ===
-        selectedConversationId
-          ? {
-              ...conversation,
-              preview: trimmedMessage,
-              messages: [
-                ...conversation.messages,
-                userMessage,
-              ],
+    /* Load Messages */
+    useEffect(() => {
+        if (!selectedConversationId) {
+            setMessages([]);
+            setLoadingMessages(false);
+            return;
+        }
+
+        let active = true;
+
+        const loadMessages = async () => {
+            try {
+                setLoadingMessages(true);
+                setMessages([]);
+                setError("");
+
+                const data = await getMessages(
+                    selectedConversationId
+                );
+
+                if (active) {
+                    setMessages(
+                        Array.isArray(data) ? data : []
+                    );
+                }
+            } catch (err) {
+                if (active) {
+                    setError(
+                        err.message || t.messagesError
+                    );
+                }
+            } finally {
+                if (active) {
+                    setLoadingMessages(false);
+                }
             }
-          : conversation
-      )
-    );
+        };
 
-    setMessage('');
+        loadMessages();
 
-    setTimeout(() => {
-      const randomReply =
-        fakeReplies[
-          Math.floor(
-            Math.random() *
-              fakeReplies.length
-          )
-        ];
+        return () => {
+            active = false;
+        };
+    }, [
+        selectedConversationId,
+        messagesReloadKey,
+        t.messagesError
+    ]);
 
-      const fakeMessage = {
-        id: Date.now() + 1,
-        sender: 'other',
-        text: randomReply,
-        time: new Date().toLocaleTimeString(
-          [],
-          {
-            hour: 'numeric',
-            minute: '2-digit',
-          }
-        ),
-      };
+    /* Scroll to Latest Message */
+    useEffect(() => {
+        if (
+            messagesAreaRef.current &&
+            !loadingMessages
+        ) {
+            messagesAreaRef.current.scrollTop =
+                messagesAreaRef.current.scrollHeight;
+        }
+    }, [messages, loadingMessages]);
 
-      setConversations((current) =>
-        current.map((conversation) =>
-          conversation.id ===
-          selectedConversationId
-            ? {
-                ...conversation,
-                preview: randomReply,
-                messages: [
-                  ...conversation.messages,
-                  fakeMessage,
-                ],
-              }
-            : conversation
-        )
-      );
-    }, 1000);
-  };
+    /* Search Users */
+    const loadUsers = async search => {
+        try {
+            setLoadingUsers(true);
 
-  const handleKeyDown = (event) => {
-    if (
-      event.key === 'Enter' &&
-      !event.shiftKey
-    ) {
-      event.preventDefault();
-      sendMessage();
-    }
-  };
+            const data = await searchChatUsers(search);
 
-  return (
-    <div className="chat-page">
-      <div className="chat-container">
-        <aside className="chat-sidebar">
-          <div className="chat-sidebar-header">
-            <h1>
-              Messages
-            </h1>
+            setUsers(
+                Array.isArray(data) ? data : []
+            );
+        } catch (err) {
+            setError(
+                err.message || t.usersError
+            );
+        } finally {
+            setLoadingUsers(false);
+        }
+    };
 
-            <button
-              type="button"
-              className="new-chat-button"
-            >
-              New Chat
-            </button>
-          </div>
+    const openNewChat = async () => {
+        setShowNewChat(true);
+        setActiveCategory("Student");
+        setUserSearch("");
+        setUsers([]);
 
-          <div className="chat-search">
-            <Search
-              size={16}
-              strokeWidth={1.8}
-            />
+        await loadUsers("");
+    };
 
-            <input
-              type="text"
-              placeholder="Search for contacts"
-              value={searchTerm}
-              onChange={(event) =>
-                setSearchTerm(
-                  event.target.value
+    const handleUserSearch = value => {
+        setUserSearch(value);
+
+        clearTimeout(searchTimeoutRef.current);
+
+        searchTimeoutRef.current = setTimeout(() => {
+            loadUsers(value);
+        }, 350);
+    };
+
+    useEffect(() => {
+        return () => {
+            clearTimeout(searchTimeoutRef.current);
+        };
+    }, []);
+
+    const filteredUsers = users.filter(user => {
+        if (
+            user.role?.toLowerCase() !==
+            activeCategory.toLowerCase()
+        ) {
+            return false;
+        }
+
+        if (!userSearch.trim()) {
+            return true;
+        }
+
+        const term = userSearch.toLowerCase();
+
+        return (
+            user.fullName?.toLowerCase().includes(term) ||
+            user.email?.toLowerCase().includes(term)
+        );
+    });
+
+    /* Create or Open Existing Conversation */
+    const handleCreateConversation = async user => {
+        try {
+            setCreatingConversation(true);
+            setError("");
+
+            const result = await createPrivateConversation(user.id);
+
+            const conversationId =
+                typeof result === "string"
+                    ? result
+                    : result?.conversationId || result?.id;
+
+            if (!conversationId) {
+                throw new Error(t.createError);
+            }
+
+            const newConversation = {
+                id: conversationId,
+                otherUserId: user.id,
+                otherUserName: user.fullName,
+                otherUserProfilePictureUrl: user.profilePictureUrl,
+                otherUserRole: user.role,
+                lastMessage: null,
+                lastMessageAt: null,
+                unreadCount: 0
+            };
+
+            setConversations(current => [
+                newConversation,
+                ...current.filter(
+                    item => item.id !== conversationId
                 )
-              }
-            />
-          </div>
+            ]);
 
-          <div className="conversation-list">
-            {filteredConversations.map(
-              (conversation) => (
-                <button
-                  type="button"
-                  key={conversation.id}
-                  className={`conversation-item ${
-                    selectedConversationId ===
-                    conversation.id
-                      ? 'selected'
-                      : ''
-                  }`}
-                  onClick={() =>
-                    selectConversation(
-                      conversation.id
-                    )
-                  }
-                >
-                  <div className="conversation-avatar">
-                    {conversation.initials}
-                  </div>
+            setShowNewChat(false);
+            setMessage("");
 
-                  <div className="conversation-content">
-                    <div className="conversation-top">
-                      <strong>
-                        {conversation.name}
-                      </strong>
+            // Select the conversation and reload its messages.
+            setSelectedConversationId(conversationId);
+            setMessagesReloadKey(current => current + 1);
 
-                      {conversation.unread >
-                        0 && (
-                        <span className="unread-count">
-                          {conversation.unread}
-                        </span>
-                      )}
+        } catch (err) {
+            setError(
+                err.message || t.createError
+            );
+        } finally {
+            setCreatingConversation(false);
+        }
+    };
+
+    /* Send Message */
+    const handleSendMessage = async () => {
+        const content = message.trim();
+
+        if (
+            !content ||
+            !selectedConversationId ||
+            sending
+        ) {
+            return;
+        }
+
+        try {
+            setSending(true);
+            setError("");
+
+            const sentMessage = await sendChatMessage(
+                selectedConversationId,
+                content
+            );
+
+            setMessages(current => [
+                ...current,
+                sentMessage
+            ]);
+
+            setMessage("");
+
+            // Refresh first page of conversations to update last message.
+            const firstPage = await getConversations(
+                1,
+                PAGE_SIZE
+            );
+
+            setConversations(current => {
+                const refreshed = firstPage.items || [];
+
+                const refreshedIds = new Set(
+                    refreshed.map(item => item.id)
+                );
+
+                const remaining = current.filter(
+                    item => !refreshedIds.has(item.id)
+                );
+
+                return [
+                    ...refreshed,
+                    ...remaining
+                ];
+            });
+
+        } catch (err) {
+            setError(
+                err.message || t.messageError
+            );
+        } finally {
+            setSending(false);
+        }
+    };
+
+    const handleKeyDown = event => {
+        if (
+            event.key === "Enter" &&
+            !event.shiftKey
+        ) {
+            event.preventDefault();
+            handleSendMessage();
+        }
+    };
+
+    /* Select Conversation */
+    const selectConversation = conversationId => {
+        setSelectedConversationId(conversationId);
+        setMessage("");
+        setMessagesReloadKey(current => current + 1);
+    };
+
+    const categories = [
+        {
+            value: "Professor",
+            label: t.professors
+        },
+        {
+            value: "Staff",
+            label: t.staff
+        },
+        {
+            value: "Student",
+            label: t.students
+        }
+    ];
+
+    return (
+        <div
+            className="chat-page"
+            dir={isArabic ? "rtl" : "ltr"}
+        >
+            <div className="chat-container">
+
+                {/* Conversations Sidebar */}
+                <aside className="chat-sidebar">
+
+                    <div className="chat-sidebar-header">
+                        <h1>{t.messages}</h1>
+
+                        <button
+                            type="button"
+                            className="new-chat-button"
+                            onClick={openNewChat}
+                        >
+                            {t.newChat}
+                        </button>
                     </div>
 
-                    <span className="conversation-status">
-                      {conversation.status}
-                    </span>
+                    <div className="chat-search">
+                        <Search
+                            size={16}
+                            strokeWidth={1.8}
+                        />
 
-                    <p>
-                      {conversation.preview}
-                    </p>
-                  </div>
-                </button>
-              )
-            )}
-          </div>
-        </aside>
+                        <input
+                            type="text"
+                            placeholder={t.searchContacts}
+                            value={conversationSearch}
+                            onChange={event =>
+                                setConversationSearch(
+                                    event.target.value
+                                )
+                            }
+                        />
+                    </div>
 
-        <section className="chat-main">
-          <header className="chat-header">
-            <div className="chat-person">
-              <div className="chat-person-avatar">
-                {selectedConversation.initials}
-              </div>
+                    <div
+                        className="conversation-list"
+                        ref={conversationListRef}
+                        onScroll={handleConversationScroll}
+                    >
+                        {loadingConversations &&
+                            conversations.length === 0 && (
+                                <div className="chat-loading">
+                                    <LoaderCircle
+                                        className="chat-spinner"
+                                        size={22}
+                                    />
+                                    <span>{t.loading}</span>
+                                </div>
+                            )}
 
-              <div>
-                <h2>
-                  {selectedConversation.name}
-                </h2>
+                        {!loadingConversations &&
+                            filteredConversations.length === 0 && (
+                                <div className="chat-empty">
+                                    {t.noConversations}
+                                </div>
+                            )}
 
-                <span>
-                  {selectedConversation.status}
-                </span>
-              </div>
+                        {filteredConversations.map(conversation => (
+                            <button
+                                type="button"
+                                key={conversation.id}
+                                className={`conversation-item ${
+                                    selectedConversationId === conversation.id
+                                        ? "selected"
+                                        : ""
+                                }`}
+                                onClick={() =>
+                                    selectConversation(conversation.id)
+                                }
+                            >
+                                <UserAvatar
+                                    key={conversation.otherUserId}
+                                    userId={conversation.otherUserId}
+                                    name={conversation.otherUserName}
+                                    className="conversation-avatar"
+                                />
+
+                                <div className="conversation-content">
+
+                                    <div className="conversation-top">
+                                        <strong>
+                                            {conversation.otherUserName}
+                                        </strong>
+
+                                        {conversation.unreadCount > 0 && (
+                                            <span className="unread-count">
+                                                {conversation.unreadCount}
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    <span className="conversation-status">
+                                        {conversation.otherUserRole}
+                                    </span>
+
+                                    <p>
+                                        {conversation.lastMessage || ""}
+                                    </p>
+
+                                </div>
+                            </button>
+                        ))}
+
+                        {loadingMore && (
+                            <div className="chat-loading-more">
+                                {t.loadingMore}
+                            </div>
+                        )}
+                    </div>
+                </aside>
+
+                {/* Chat Main */}
+                <section className="chat-main">
+
+                    {selectedConversation ? (
+                        <>
+                            <header className="chat-header">
+
+                                <div className="chat-person">
+
+                                    <UserAvatar
+                                        key={selectedConversation.otherUserId}
+                                        userId={selectedConversation.otherUserId}
+                                        name={selectedConversation.otherUserName}
+                                        className="chat-person-avatar"
+                                    />
+
+                                    <div>
+                                        <h2>
+                                            {selectedConversation.otherUserName}
+                                        </h2>
+
+                                        <span>
+                                            {selectedConversation.otherUserRole}
+                                        </span>
+                                    </div>
+
+                                </div>
+
+                            </header>
+
+                            {/* Messages */}
+                            <div
+                                className="messages-area"
+                                ref={messagesAreaRef}
+                            >
+                                {loadingMessages && (
+                                    <div className="chat-loading">
+                                        <LoaderCircle
+                                            className="chat-spinner"
+                                            size={22}
+                                        />
+                                        <span>{t.loadingMessages}</span>
+                                    </div>
+                                )}
+
+                                {!loadingMessages &&
+                                    messages.length === 0 && (
+                                        <div className="chat-empty">
+                                            {t.noMessages}
+                                        </div>
+                                    )}
+
+                                {!loadingMessages &&
+                                    messages.map(item => {
+                                        const isMine =
+                                            item.senderId === currentUserId;
+
+                                        return (
+                                            <div
+                                                key={item.id}
+                                                className={`message-row ${
+                                                    isMine ? "sent" : "received"
+                                                }`}
+                                            >
+                                                <div className="message-bubble">
+
+                                                    <p>{item.content}</p>
+
+                                                    <span>
+                                                        {formatMessageTime(
+                                                            item.createdAt,
+                                                            language
+                                                        )}
+                                                    </span>
+
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                            </div>
+
+                            {/* Message Input */}
+                            <div className="message-input-area">
+
+                                <input
+                                    type="text"
+                                    placeholder={t.typeMessage}
+                                    value={message}
+                                    onChange={event =>
+                                        setMessage(event.target.value)
+                                    }
+                                    onKeyDown={handleKeyDown}
+                                    disabled={sending}
+                                />
+
+                                <button
+                                    type="button"
+                                    className="send-message-button"
+                                    onClick={handleSendMessage}
+                                    disabled={
+                                        sending ||
+                                        !message.trim()
+                                    }
+                                    aria-label="Send message"
+                                >
+                                    {sending ? (
+                                        <LoaderCircle
+                                            className="chat-spinner"
+                                            size={19}
+                                        />
+                                    ) : (
+                                        <Send
+                                            size={20}
+                                            strokeWidth={1.8}
+                                        />
+                                    )}
+                                </button>
+
+                            </div>
+                        </>
+                    ) : (
+                        <div className="chat-no-selection">
+                            <MessageSquarePlus size={42} />
+                            <p>{t.selectConversation}</p>
+                        </div>
+                    )}
+
+                </section>
             </div>
 
-          </header>
-
-          <div className="messages-area">
-            {selectedConversation.messages.map(
-              (item) => (
+            {/* Error Message */}
+            {error && (
                 <div
-                  key={item.id}
-                  className={`message-row ${
-                    item.sender === 'me'
-                      ? 'sent'
-                      : 'received'
-                  }`}
+                    className="chat-error"
+                    role="alert"
                 >
-                  <div className="message-bubble">
-                    <p>
-                      {item.text}
-                    </p>
+                    <span>{error}</span>
 
-                    <span>
-                      {item.time}
-                    </span>
-                  </div>
+                    <button
+                        type="button"
+                        onClick={() => setError("")}
+                        aria-label={t.close}
+                    >
+                        <X size={16} />
+                    </button>
                 </div>
-              )
             )}
-          </div>
 
-          <div className="message-input-area">
-            <input
-              type="text"
-              placeholder="Type your message here..."
-              value={message}
-              onChange={(event) =>
-                setMessage(
-                  event.target.value
-                )
-              }
-              onKeyDown={handleKeyDown}
-            />
+            {/* New Chat Modal */}
+            {showNewChat && (
+                <div
+                    className="new-chat-overlay"
+                    onMouseDown={event => {
+                        if (event.target === event.currentTarget) {
+                            setShowNewChat(false);
+                        }
+                    }}
+                >
+                    <div
+                        className="new-chat-modal"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="new-chat-title"
+                    >
 
-            <button
-              type="button"
-              className="send-message-button"
-              onClick={sendMessage}
-              aria-label="Send message"
-            >
-              <Send
-                size={20}
-                strokeWidth={1.8}
-              />
-            </button>
-          </div>
-        </section>
-      </div>
-    </div>
-  );
+                        <div className="new-chat-modal-header">
+
+                            <h2 id="new-chat-title">
+                                {t.newChat}
+                            </h2>
+
+                            <button
+                                type="button"
+                                onClick={() => setShowNewChat(false)}
+                                aria-label={t.close}
+                            >
+                                <X size={20} />
+                            </button>
+
+                        </div>
+
+                        {/* Categories */}
+                        <div className="new-chat-categories">
+
+                            {categories.map(category => (
+                                <button
+                                    type="button"
+                                    key={category.value}
+                                    className={
+                                        activeCategory === category.value
+                                            ? "active"
+                                            : ""
+                                    }
+                                    onClick={() =>
+                                        setActiveCategory(category.value)
+                                    }
+                                >
+                                    {category.label}
+                                </button>
+                            ))}
+
+                        </div>
+
+                        {/* User Search */}
+                        <div className="new-chat-search">
+
+                            <Search size={17} />
+
+                            <input
+                                type="text"
+                                placeholder={t.searchUsers}
+                                value={userSearch}
+                                onChange={event =>
+                                    handleUserSearch(event.target.value)
+                                }
+                                autoFocus
+                            />
+
+                        </div>
+
+                        {/* Users */}
+                        <div className="new-chat-users">
+
+                            {loadingUsers && (
+                                <div className="chat-loading">
+                                    <LoaderCircle
+                                        className="chat-spinner"
+                                        size={22}
+                                    />
+                                    <span>{t.loading}</span>
+                                </div>
+                            )}
+
+                            {!loadingUsers &&
+                                filteredUsers.length === 0 && (
+                                    <div className="chat-empty">
+                                        {t.noUsers}
+                                    </div>
+                                )}
+
+                            {!loadingUsers &&
+                                filteredUsers.map(user => (
+                                    <button
+                                        type="button"
+                                        className="new-chat-user"
+                                        key={user.id}
+                                        disabled={creatingConversation}
+                                        onClick={() =>
+                                            handleCreateConversation(user)
+                                        }
+                                    >
+
+                                        <UserAvatar
+                                            key={user.id}
+                                            userId={user.id}
+                                            name={user.fullName}
+                                            className="conversation-avatar"
+                                        />
+
+                                        <div className="new-chat-user-info">
+
+                                            <strong>
+                                                {user.fullName}
+                                            </strong>
+
+                                            <span>
+                                                {user.email}
+                                            </span>
+
+                                            <small>
+                                                {user.department}
+                                            </small>
+
+                                        </div>
+
+                                        {creatingConversation && (
+                                            <LoaderCircle
+                                                className="chat-spinner"
+                                                size={18}
+                                            />
+                                        )}
+
+                                    </button>
+                                ))}
+
+                        </div>
+
+                    </div>
+                </div>
+            )}
+
+        </div>
+    );
 }
 
 export default Chat;
