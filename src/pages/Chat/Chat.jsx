@@ -1,32 +1,9 @@
-
-import {
-    useCallback,
-    useEffect,
-    useMemo,
-    useRef,
-    useState
-} from "react";
-
-import {
-    Search,
-    Send,
-    X,
-    MessageSquarePlus,
-    LoaderCircle
-} from "lucide-react";
-
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Search, Send, X, MessageSquarePlus, LoaderCircle } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
-
-import {
-    searchChatUsers,
-    getConversations,
-    createPrivateConversation,
-    getMessages,
-    sendMessage as sendChatMessage
-} from "../../services/chatService";
-
+import { searchChatUsers, getConversations, createPrivateConversation, getMessages } from "../../services/chatService";
+import { startConnection, joinConversation, leaveConversation, sendMessage as sendSignalRMessage, onReceiveMessage, offReceiveMessage } from "../../services/signalRService";
 import { getProfilePictureUrl } from "../../services/authService";
-
 import "./Chat.css";
 
 const PAGE_SIZE = 20;
@@ -56,7 +33,6 @@ const translations = {
         noMessages: "No messages yet. Say hello!",
         loadingMore: "Loading more conversations..."
     },
-
     ar: {
         messages: "الرسائل",
         newChat: "محادثة جديدة",
@@ -124,7 +100,7 @@ function getCurrentUserId() {
             payload.nameid ||
             payload.sub ||
             payload[
-                "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"
+                "http\://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"
             ] ||
             null
         );
@@ -133,7 +109,6 @@ function getCurrentUserId() {
     }
 }
 
-/* User Avatar */
 function UserAvatar({ userId, name, className }) {
     const [image, setImage] = useState({
         userId: null,
@@ -172,7 +147,6 @@ function UserAvatar({ userId, name, className }) {
                     }
                 );
 
-                // User has no profile picture.
                 if (response.status === 404) {
                     return;
                 }
@@ -218,7 +192,6 @@ function UserAvatar({ userId, name, className }) {
         };
     }, [userId]);
 
-    // Never display the previous user's image.
     const currentImage =
         image.userId === userId ? image.src : null;
 
@@ -261,7 +234,6 @@ function Chat() {
 
     const [page, setPage] = useState(1);
     const [hasNextPage, setHasNextPage] = useState(false);
-
     const [messagesReloadKey, setMessagesReloadKey] = useState(0);
 
     const [showNewChat, setShowNewChat] = useState(false);
@@ -272,10 +244,17 @@ function Chat() {
     const [creatingConversation, setCreatingConversation] = useState(false);
 
     const [error, setError] = useState("");
+    const [signalRReady, setSignalRReady] = useState(false);
 
     const conversationListRef = useRef(null);
     const messagesAreaRef = useRef(null);
     const searchTimeoutRef = useRef(null);
+    const selectedConversationIdRef = useRef(null);
+    const joinedConversationRef = useRef(null);
+
+    useEffect(() => {
+        selectedConversationIdRef.current = selectedConversationId;
+    }, [selectedConversationId]);
 
     const selectedConversation = conversations.find(
         conversation => conversation.id === selectedConversationId
@@ -287,7 +266,115 @@ function Chat() {
             .includes(conversationSearch.toLowerCase())
     );
 
-    /* Load Conversations */
+    const handleReceiveMessage = useCallback((incomingMessage) => {
+        const activeConversationId = selectedConversationIdRef.current;
+
+        if (!activeConversationId || !incomingMessage) return;
+
+        setMessages(current => {
+            const alreadyExists = current.some(
+                item => item.id === incomingMessage.id
+            );
+
+            if (alreadyExists) return current;
+
+            return [...current, incomingMessage];
+        });
+
+        setConversations(current =>
+            current.map(conversation =>
+                conversation.id === activeConversationId
+                    ? {
+                        ...conversation,
+                        lastMessage: incomingMessage.content,
+                        lastMessageAt: incomingMessage.createdAt
+                    }
+                    : conversation
+            )
+        );
+    }, []);
+
+    useEffect(() => {
+        let active = true;
+
+        const connect = async () => {
+            try {
+                await startConnection();
+
+                if (!active) return;
+
+                onReceiveMessage(handleReceiveMessage);
+                setSignalRReady(true);
+            } catch (err) {
+                if (active) {
+                    console.error("SignalR connection error:", err);
+                    setError(err.message || "Unable to connect to chat server.");
+                }
+            }
+        };
+
+        connect();
+
+        return () => {
+            active = false;
+            setSignalRReady(false);
+            offReceiveMessage(handleReceiveMessage);
+        };
+    }, [handleReceiveMessage]);
+
+    useEffect(() => {
+        if (!signalRReady || !selectedConversationId) return;
+
+        let active = true;
+        let joined = false;
+
+        const switchConversation = async () => {
+            try {
+                const previousConversationId = joinedConversationRef.current;
+
+                if (
+                    previousConversationId &&
+                    previousConversationId !== selectedConversationId
+                ) {
+                    await leaveConversation(previousConversationId);
+                    joinedConversationRef.current = null;
+                }
+
+                await joinConversation(selectedConversationId);
+
+                if (!active) {
+                    await leaveConversation(selectedConversationId);
+                    return;
+                }
+
+                joined = true;
+                joinedConversationRef.current = selectedConversationId;
+            } catch (err) {
+                if (active) {
+                    console.error("SignalR conversation join error:", err);
+                    setError(err.message || "Unable to join this conversation.");
+                }
+            }
+        };
+
+        switchConversation();
+
+        return () => {
+            active = false;
+
+            if (joined) {
+                leaveConversation(selectedConversationId)
+                    .catch(err =>
+                        console.error("SignalR conversation leave error:", err)
+                    );
+
+                if (joinedConversationRef.current === selectedConversationId) {
+                    joinedConversationRef.current = null;
+                }
+            }
+        };
+    }, [signalRReady, selectedConversationId]);
+
     const loadConversations = useCallback(
         async (requestedPage = 1) => {
             try {
@@ -347,7 +434,6 @@ function Chat() {
         loadConversations(1);
     }, [loadConversations]);
 
-    /* Load More Conversations */
     const loadMoreConversations = useCallback(() => {
         if (
             loadingConversations ||
@@ -380,7 +466,6 @@ function Chat() {
         }
     };
 
-    /* Load Messages */
     useEffect(() => {
         if (!selectedConversationId) {
             setMessages([]);
@@ -429,7 +514,6 @@ function Chat() {
         t.messagesError
     ]);
 
-    /* Scroll to Latest Message */
     useEffect(() => {
         if (
             messagesAreaRef.current &&
@@ -440,7 +524,6 @@ function Chat() {
         }
     }, [messages, loadingMessages]);
 
-    /* Search Users */
     const loadUsers = async search => {
         try {
             setLoadingUsers(true);
@@ -504,7 +587,6 @@ function Chat() {
         );
     });
 
-    /* Create or Open Existing Conversation */
     const handleCreateConversation = async user => {
         try {
             setCreatingConversation(true);
@@ -542,7 +624,6 @@ function Chat() {
             setShowNewChat(false);
             setMessage("");
 
-            // Select the conversation and reload its messages.
             setSelectedConversationId(conversationId);
             setMessagesReloadKey(current => current + 1);
 
@@ -555,7 +636,6 @@ function Chat() {
         }
     };
 
-    /* Send Message */
     const handleSendMessage = async () => {
         const content = message.trim();
 
@@ -571,19 +651,13 @@ function Chat() {
             setSending(true);
             setError("");
 
-            const sentMessage = await sendChatMessage(
+            await sendSignalRMessage(
                 selectedConversationId,
                 content
             );
 
-            setMessages(current => [
-                ...current,
-                sentMessage
-            ]);
-
             setMessage("");
 
-            // Refresh first page of conversations to update last message.
             const firstPage = await getConversations(
                 1,
                 PAGE_SIZE
@@ -591,7 +665,6 @@ function Chat() {
 
             setConversations(current => {
                 const refreshed = firstPage.items || [];
-
                 const refreshedIds = new Set(
                     refreshed.map(item => item.id)
                 );
@@ -607,6 +680,7 @@ function Chat() {
             });
 
         } catch (err) {
+            console.error("SignalR send message error:", err);
             setError(
                 err.message || t.messageError
             );
@@ -625,7 +699,6 @@ function Chat() {
         }
     };
 
-    /* Select Conversation */
     const selectConversation = conversationId => {
         setSelectedConversationId(conversationId);
         setMessage("");
@@ -653,13 +726,9 @@ function Chat() {
             dir={isArabic ? "rtl" : "ltr"}
         >
             <div className="chat-container">
-
-                {/* Conversations Sidebar */}
                 <aside className="chat-sidebar">
-
                     <div className="chat-sidebar-header">
                         <h1>{t.messages}</h1>
-
                         <button
                             type="button"
                             className="new-chat-button"
@@ -674,7 +743,6 @@ function Chat() {
                             size={16}
                             strokeWidth={1.8}
                         />
-
                         <input
                             type="text"
                             placeholder={t.searchContacts}
@@ -731,27 +799,22 @@ function Chat() {
                                 />
 
                                 <div className="conversation-content">
-
                                     <div className="conversation-top">
                                         <strong>
                                             {conversation.otherUserName}
                                         </strong>
-
                                         {conversation.unreadCount > 0 && (
                                             <span className="unread-count">
                                                 {conversation.unreadCount}
                                             </span>
                                         )}
                                     </div>
-
                                     <span className="conversation-status">
                                         {conversation.otherUserRole}
                                     </span>
-
                                     <p>
                                         {conversation.lastMessage || ""}
                                     </p>
-
                                 </div>
                             </button>
                         ))}
@@ -764,37 +827,28 @@ function Chat() {
                     </div>
                 </aside>
 
-                {/* Chat Main */}
                 <section className="chat-main">
-
                     {selectedConversation ? (
                         <>
                             <header className="chat-header">
-
                                 <div className="chat-person">
-
                                     <UserAvatar
                                         key={selectedConversation.otherUserId}
                                         userId={selectedConversation.otherUserId}
                                         name={selectedConversation.otherUserName}
                                         className="chat-person-avatar"
                                     />
-
                                     <div>
                                         <h2>
                                             {selectedConversation.otherUserName}
                                         </h2>
-
                                         <span>
                                             {selectedConversation.otherUserRole}
                                         </span>
                                     </div>
-
                                 </div>
-
                             </header>
 
-                            {/* Messages */}
                             <div
                                 className="messages-area"
                                 ref={messagesAreaRef}
@@ -829,25 +883,20 @@ function Chat() {
                                                 }`}
                                             >
                                                 <div className="message-bubble">
-
                                                     <p>{item.content}</p>
-
                                                     <span>
                                                         {formatMessageTime(
                                                             item.createdAt,
                                                             language
                                                         )}
                                                     </span>
-
                                                 </div>
                                             </div>
                                         );
                                     })}
                             </div>
 
-                            {/* Message Input */}
                             <div className="message-input-area">
-
                                 <input
                                     type="text"
                                     placeholder={t.typeMessage}
@@ -858,7 +907,6 @@ function Chat() {
                                     onKeyDown={handleKeyDown}
                                     disabled={sending}
                                 />
-
                                 <button
                                     type="button"
                                     className="send-message-button"
@@ -881,7 +929,6 @@ function Chat() {
                                         />
                                     )}
                                 </button>
-
                             </div>
                         </>
                     ) : (
@@ -890,18 +937,15 @@ function Chat() {
                             <p>{t.selectConversation}</p>
                         </div>
                     )}
-
                 </section>
             </div>
 
-            {/* Error Message */}
             {error && (
                 <div
                     className="chat-error"
                     role="alert"
                 >
                     <span>{error}</span>
-
                     <button
                         type="button"
                         onClick={() => setError("")}
@@ -912,7 +956,6 @@ function Chat() {
                 </div>
             )}
 
-            {/* New Chat Modal */}
             {showNewChat && (
                 <div
                     className="new-chat-overlay"
@@ -928,13 +971,10 @@ function Chat() {
                         aria-modal="true"
                         aria-labelledby="new-chat-title"
                     >
-
                         <div className="new-chat-modal-header">
-
                             <h2 id="new-chat-title">
                                 {t.newChat}
                             </h2>
-
                             <button
                                 type="button"
                                 onClick={() => setShowNewChat(false)}
@@ -942,12 +982,9 @@ function Chat() {
                             >
                                 <X size={20} />
                             </button>
-
                         </div>
 
-                        {/* Categories */}
                         <div className="new-chat-categories">
-
                             {categories.map(category => (
                                 <button
                                     type="button"
@@ -964,14 +1001,10 @@ function Chat() {
                                     {category.label}
                                 </button>
                             ))}
-
                         </div>
 
-                        {/* User Search */}
                         <div className="new-chat-search">
-
                             <Search size={17} />
-
                             <input
                                 type="text"
                                 placeholder={t.searchUsers}
@@ -981,12 +1014,9 @@ function Chat() {
                                 }
                                 autoFocus
                             />
-
                         </div>
 
-                        {/* Users */}
                         <div className="new-chat-users">
-
                             {loadingUsers && (
                                 <div className="chat-loading">
                                     <LoaderCircle
@@ -1015,46 +1045,35 @@ function Chat() {
                                             handleCreateConversation(user)
                                         }
                                     >
-
                                         <UserAvatar
                                             key={user.id}
                                             userId={user.id}
                                             name={user.fullName}
                                             className="conversation-avatar"
                                         />
-
                                         <div className="new-chat-user-info">
-
                                             <strong>
                                                 {user.fullName}
                                             </strong>
-
                                             <span>
                                                 {user.email}
                                             </span>
-
                                             <small>
                                                 {user.department}
                                             </small>
-
                                         </div>
-
                                         {creatingConversation && (
                                             <LoaderCircle
                                                 className="chat-spinner"
                                                 size={18}
                                             />
                                         )}
-
                                     </button>
                                 ))}
-
                         </div>
-
                     </div>
                 </div>
             )}
-
         </div>
     );
 }
