@@ -1,0 +1,41 @@
+.dashboard {
+  display: flex;
+  width: 100%;
+  min-height: 100vh;
+  background: #F5F7FB;
+}
+
+.dashboard-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100vh;
+}
+
+.dashboard-content {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  background: #F5F7FB;
+  overflow-x: hidden;
+}
+
+.dashboard.rtl {
+  flex-direction: row;
+}
+
+.dashboard.ltr {
+  flex-direction: row;
+}
+
+@media (max-width: 768px) {
+  .dashboard {
+    min-height: 100dvh;
+  }
+
+  .dashboard-main {
+    min-width: 0;
+    width: 100%;
+  }
+}

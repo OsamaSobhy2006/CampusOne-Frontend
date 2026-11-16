@@ -1,0 +1,37 @@
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scrollbar-width: thin;
+  scrollbar-color: #A9B5C8 #F5F7FB;
+}
+
+body {
+  margin: 0;
+}
+
+body::-webkit-scrollbar {
+  width: 7px;
+}
+
+body::-webkit-scrollbar-track {
+  background: #F5F7FB;
+}
+
+body::-webkit-scrollbar-thumb {
+  background: #A9B5C8;
+  border-radius: 10px;
+}
+
+body::-webkit-scrollbar-thumb:hover {
+  background: #8F9FB6;
+}
+
+a,
+a:hover,
+a:focus,
+a:visited {
+  text-decoration: none !important;
+  color: inherit; 
+}
