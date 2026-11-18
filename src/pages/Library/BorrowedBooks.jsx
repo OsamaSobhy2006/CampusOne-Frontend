@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import {
@@ -20,7 +19,25 @@ import {
 import { useLanguage } from "../../context/LanguageContext";
 import "./BorrowedBooks.css";
 
-const API_URL = "https://localhost:7125/api/Borrow";
+const API_ORIGIN = "https://localhost:7125";
+const API_URL = `${API_ORIGIN}/Borrow`;
+
+// دالة مساعدة لعمل الـ fetch مع إرسال الـ Token تلقائياً
+const authenticatedFetch = async (endpoint, options = {}) => {
+  const token = localStorage.getItem("accessToken");
+
+  const headers = {
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...options.headers,
+  };
+
+  const response = await fetch(`${API_ORIGIN}${endpoint}`, {
+    ...options,
+    headers,
+  });
+
+  return response;
+};
 
 const translate = (language, en, ar) =>
   language === "ar" ? ar : en;
@@ -222,7 +239,7 @@ export default function BorrowedBooks() {
       setLoading(true);
       setError("");
 
-      const response = await fetch(`${API_URL}/my-borrowed-books`);
+      const response = await authenticatedFetch("/Borrow/my-borrowed-books");
 
       if (!response.ok) {
         throw new Error(
@@ -286,8 +303,8 @@ export default function BorrowedBooks() {
       setMessage("");
       setError("");
 
-      const response = await fetch(
-        `${API_URL}/return/${selectedBook.borrowRequestId}`,
+      const response = await authenticatedFetch(
+        `/Borrow/return/${selectedBook.borrowRequestId}`,
         { method: "POST" }
       );
 
@@ -328,8 +345,8 @@ export default function BorrowedBooks() {
       setMessage("");
       setError("");
 
-      const response = await fetch(
-        `${API_URL}/create-checkout-session/${book.borrowRequestId}`,
+      const response = await authenticatedFetch(
+        `/Borrow/create-checkout-session/${book.borrowRequestId}`,
         { method: "POST" }
       );
 

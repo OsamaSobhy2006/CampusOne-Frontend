@@ -1,10 +1,8 @@
-
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import {
   Search,
   BookOpen,
-
   Users,
   Box,
 } from "lucide-react";
@@ -12,6 +10,25 @@ import {
 import { useLanguage } from "../../context/LanguageContext";
 import "./Library.css";
 import HERO_IMAGE from "../../assets/library-hero-image.jpg";
+
+const API_ORIGIN = "https://localhost:7125";
+
+// دالة مساعدة لعمل الـ fetch مع إرسال الـ Token تلقائياً
+const authenticatedFetch = async (endpoint, options = {}) => {
+  const token = localStorage.getItem("accessToken");
+
+  const headers = {
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...options.headers,
+  };
+
+  const response = await fetch(`${API_ORIGIN}${endpoint}`, {
+    ...options,
+    headers,
+  });
+
+  return response;
+};
 
 const translations = {
   en: {
@@ -131,8 +148,6 @@ function SectionHeader({ title }) {
   return (
     <div className="lib-section__header">
       <h2 className="lib-section__title">{title}</h2>
-
-     
     </div>
   );
 }
@@ -281,15 +296,13 @@ export default function Library() {
     },
   ];
 
-  // Fetch Featured Books
+  // Fetch Featured Books using authenticatedFetch
   useEffect(() => {
     const fetchBooks = async () => {
       try {
         setLoading(true);
 
-        const response = await fetch(
-          "https://localhost:7125/api/Books/featured"
-        );
+        const response = await authenticatedFetch("/Books/featured");
 
         if (!response.ok) {
           throw new Error("Failed to fetch books");
@@ -308,7 +321,7 @@ export default function Library() {
     fetchBooks();
   }, []);
 
-  // Search Books
+  // Search Books using authenticatedFetch
   const handleSearch = async (e) => {
     e.preventDefault();
 
@@ -319,8 +332,8 @@ export default function Library() {
     try {
       setLoading(true);
 
-      const response = await fetch(
-        `https://localhost:7125/api/books/search?q=${encodeURIComponent(q)}`
+      const response = await authenticatedFetch(
+        `/books/search?q=${encodeURIComponent(q)}`
       );
 
       if (!response.ok) {

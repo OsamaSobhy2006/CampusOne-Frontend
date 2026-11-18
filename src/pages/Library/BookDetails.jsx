@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router";
 import {
@@ -16,9 +15,24 @@ import { useLanguage } from "../../context/LanguageContext";
 import "./BookDetails.css";
 
 const API_ORIGIN = "https://localhost:7125";
-const API_URL = `${API_ORIGIN}/api`;
+const API_URL = `${API_ORIGIN}`;
 
+// دالة مساعدة لعمل الـ fetch مع إرسال الـ Token تلقائياً
+const authenticatedFetch = async (endpoint, options = {}) => {
+  const token = localStorage.getItem("accessToken");
 
+  const headers = {
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...options.headers,
+  };
+
+  const response = await fetch(`${API_URL}${endpoint}`, {
+    ...options,
+    headers,
+  });
+
+  return response;
+};
 
 const translations = {
   en: {
@@ -168,8 +182,8 @@ const BookDetails = () => {
       setLoading(true);
 
       const [bookResponse, statusResponse] = await Promise.all([
-        fetch(`${API_URL}/Books/${id}`),
-        fetch(`${API_URL}/Borrow/status/${id}`),
+        authenticatedFetch(`/Books/${id}`),
+        authenticatedFetch(`/Borrow/status/${id}`),
       ]);
 
       if (!bookResponse.ok) {
@@ -219,8 +233,8 @@ const BookDetails = () => {
           let paymentConfirmed = false;
 
           for (let attempt = 0; attempt < 5; attempt++) {
-            const response = await fetch(
-              `${API_URL}/Borrow/status/${id}`
+            const response = await authenticatedFetch(
+              `/Borrow/status/${id}`
             );
 
             if (!response.ok) {
@@ -275,8 +289,8 @@ const BookDetails = () => {
       setBorrowing(true);
       setMessage(null);
 
-      const response = await fetch(
-        `${API_URL}/Borrow/request/${id}`,
+      const response = await authenticatedFetch(
+        `/Borrow/request/${id}`,
         {
           method: "POST",
         }
@@ -319,8 +333,8 @@ const BookDetails = () => {
       setReturning(true);
       setMessage(null);
 
-      const response = await fetch(
-        `${API_URL}/Borrow/return/${borrowStatus.id}`,
+      const response = await authenticatedFetch(
+        `/Borrow/return/${borrowStatus.id}`,
         {
           method: "POST",
         }
@@ -364,8 +378,8 @@ const BookDetails = () => {
       setPayingFine(true);
       setMessage(null);
 
-      const response = await fetch(
-        `${API_URL}/Borrow/create-checkout-session/${borrowStatus.id}`,
+      const response = await authenticatedFetch(
+        `/Borrow/create-checkout-session/${borrowStatus.id}`,
         {
           method: "POST",
         }
@@ -393,7 +407,7 @@ const BookDetails = () => {
   };
 
   // Get PDF URL
- const rawPdfUrl = book?.fileUrl; 
+  const rawPdfUrl = book?.fileUrl; 
 
   const pdfUrl = rawPdfUrl
     ? rawPdfUrl.startsWith("http")
