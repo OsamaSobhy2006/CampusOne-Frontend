@@ -1,3 +1,10 @@
+
+.lib-root {
+  width: 100%;
+  container-type: inline-size;
+  container-name: lib;
+}
+
 .lib-page {
   --lib-primary: #4a5be0;
   --lib-primary-hover: #3b4bc9;
@@ -6,11 +13,12 @@
   --lib-muted: #8a93ad;
   --lib-border: #e8ebf3;
   --lib-surface: #ffffff;
-  --lib-radius: 14px;
+  --lib-radius: 12px;
 
   width: 100%;
-  max-width: none;
-  margin: 0;
+  max-width: 1760px;
+  margin-inline: auto;
+  padding: 32px 36px;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -38,8 +46,8 @@
 
 .lib-hero {
   position: relative;
-  min-height: 151px;
-  border-radius: 17px;
+  min-height: 133px;
+  border-radius: 15px;
   overflow: hidden;
   background-color: #12264d;
   background-size: cover;
@@ -53,22 +61,24 @@
 .lib-hero__overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg,
-      rgba(10, 24, 56, 0.88) 0%,
-      rgba(10, 24, 56, 0.6) 55%,
-      rgba(10, 24, 56, 0.4) 100%);
+  background: linear-gradient(
+    90deg,
+    rgba(10, 24, 56, 0.88) 0%,
+    rgba(10, 24, 56, 0.6) 55%,
+    rgba(10, 24, 56, 0.4) 100%
+  );
 }
 
 .lib-hero__content {
   position: relative;
-  padding: 25px 28px;
-  max-width: 896px;
+  padding: 22px 25px;
+  max-width: 788px;
 }
 
 .lib-hero__title-row {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
 }
 
 .lib-hero__icon {
@@ -78,21 +88,21 @@
 
 .lib-hero__title {
   margin: 0;
-  font-size: 28.5px;
+  font-size: 23.5px;
   font-weight: 400;
   letter-spacing: 0.1px;
   line-height: 1.2;
 }
 
 .lib-hero__tagline {
-  margin: 11px 0 2px;
-  font-size: 16.5px;
+  margin: 10px 0 2px;
+  font-size: 14.5px;
   font-weight: 500;
 }
 
 .lib-hero__desc {
   margin: 0;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.5;
   opacity: 0.85;
 }
@@ -102,17 +112,17 @@
 .lib-search {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   background: var(--lib-surface);
   border: 1px solid var(--lib-border);
   border-radius: var(--lib-radius);
-  padding: 11px;
+  padding: 10px;
   box-shadow: 0 1px 4px rgba(15, 29, 69, 0.04);
   width: 100%;
 }
 
 .lib-search__icon {
-  margin-inline-start: 8px;
+  margin-inline-start: 7px;
   color: var(--lib-ink);
   flex-shrink: 0;
 }
@@ -120,11 +130,11 @@
 .lib-search__input {
   flex: 1;
   min-width: 0;
-  height: 39px;
+  height: 34px;
   border: 0;
   background: transparent;
   font: inherit;
-  font-size: 16.5px;
+  font-size: 14.5px;
   color: var(--lib-ink);
 }
 
@@ -142,13 +152,13 @@
 }
 
 .lib-search__btn {
-  height: 39px;
-  padding: 0 25px;
+  height: 34px;
+  padding: 0 22px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 9px;
   background: var(--lib-primary);
   color: #fff;
-  font-size: 15.5px;
+  font-size: 14px;
   font-weight: 600;
   transition: background 0.15s ease;
 }
@@ -173,12 +183,8 @@
   gap: 24px;
   min-width: 0;
   width: 100%;
-}
-
-/* Hide unused sidebar */
-
-.lib-grid__side {
-  display: none;
+  container-type: inline-size;
+  container-name: libmain;
 }
 
 /* ---------- Generic Card ---------- */
@@ -213,11 +219,11 @@
 .lib-link {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   padding: 0;
   border: 0;
   background: none;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--lib-primary);
 }
@@ -247,23 +253,24 @@
 .lib-book__cover {
   aspect-ratio: 3 / 2;
   width: 100%;
+  overflow: hidden;
   border-radius: 9px;
   padding: 14px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 11px;
+  gap: 8px;
   color: #fff;
   text-align: center;
-  box-shadow: 0 8px 20px rgba(15, 29, 69, 0.18);
+  box-shadow: 0 7px 18px rgba(15, 29, 69, 0.18);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
   margin-bottom: 10px;
 }
 
 .lib-book:hover .lib-book__cover {
   transform: translateY(-2px);
-  box-shadow: 0 14px 25px rgba(15, 29, 69, 0.22);
+  box-shadow: 0 12px 22px rgba(15, 29, 69, 0.22);
 }
 
 /* Book Cover Colors */
@@ -285,10 +292,14 @@
 }
 
 .lib-book__cover-title {
-  font-size: 19px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 13.5px;
   font-weight: 500;
   line-height: 1.3;
-  max-width: 90%;
+  max-width: 94%;
 }
 
 /* Book Information */
@@ -318,13 +329,13 @@
 
 .lib-book__btn {
   align-self: flex-start;
-  margin-top: 11px;
-  padding: 10px 20px;
+  margin-top: 10px;
+  padding: 9px 18px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 7px;
   background: var(--lib-primary-soft);
   color: var(--lib-primary);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   transition: background 0.15s ease, color 0.15s ease;
 }
@@ -332,6 +343,96 @@
 .lib-book__btn:hover {
   background: var(--lib-primary);
   color: #fff;
+}
+
+/* ---------- Quick Access ---------- */
+
+.lib-quick {
+  padding: 18px 15px 7px;
+}
+
+.lib-quick__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 10px;
+  padding: 0 5px;
+}
+
+.lib-quick__heading-arrow {
+  color: var(--lib-primary);
+}
+
+.lib-quick__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lib-quick__list li + li {
+  border-top: 1px solid var(--lib-border);
+}
+
+.lib-quick__item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 5px;
+  border: 0;
+  background: none;
+  text-align: start;
+  color: var(--lib-ink);
+  border-radius: 7px;
+}
+
+.lib-quick__item:hover {
+  background: #f6f7fc;
+}
+
+.lib-quick__label {
+  flex: 1;
+  font-size: 12px;
+}
+
+.lib-quick__icon {
+  flex-shrink: 0;
+}
+
+.lib-quick__arrow {
+  color: var(--lib-muted);
+  flex-shrink: 0;
+}
+
+/* ---------- Goals Card ---------- */
+
+.lib-goals {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px;
+  border-radius: var(--lib-radius);
+  background: linear-gradient(135deg, #f1efff 0%, #f7f6ff 100%);
+  border: 1px solid #e6e3fb;
+}
+
+.lib-goals__icon {
+  color: var(--lib-primary);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.lib-goals__title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #2b3a9e;
+}
+
+.lib-goals__desc {
+  margin: 5px 0 0;
+  font-size: 10.5px;
+  color: #6b72a1;
 }
 
 /* ---------- Services ---------- */
@@ -353,14 +454,14 @@
   text-align: start;
   background: var(--lib-surface);
   border: 1px solid var(--lib-border);
-  border-radius: 11px;
+  border-radius: 10px;
   color: var(--lib-ink);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .lib-service:hover {
   border-color: #c9cffa;
-  box-shadow: 0 6px 14px rgba(74, 91, 224, 0.1);
+  box-shadow: 0 5px 12px rgba(74, 91, 224, 0.1);
 }
 
 .lib-service__icon {
@@ -423,30 +524,27 @@
 
 /* ---------- Responsive ---------- */
 
-@media (max-width: 1024px) {
-  .lib-books {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@container lib (max-width: 960px) {
+  .lib-page {
+    padding: 24px 22px;
   }
 
-  .lib-services {
+  .lib-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lib-grid__side {
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 768px) {
-  .lib-hero__title {
-    font-size: 26px;
+@container lib (max-width: 640px) {
+  .lib-page {
+    padding: 18px 16px;
   }
 
-  .lib-card {
-    padding: 20px 16px;
-  }
-}
-
-@media (max-width: 560px) {
-
-  .lib-books,
-  .lib-services {
+  .lib-grid__side {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -456,6 +554,34 @@
 
   .lib-search__btn {
     width: 100%;
+  }
+
+  .lib-hero__title {
+    font-size: 22px;
+  }
+
+  .lib-card {
+    padding: 20px 16px;
+  }
+}
+
+@container lib (max-width: 420px) {
+  .lib-page {
+    padding: 14px 12px;
+  }
+}
+
+@container libmain (max-width: 660px) {
+  .lib-books,
+  .lib-services {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container libmain (max-width: 400px) {
+  .lib-books,
+  .lib-services {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -474,8 +600,10 @@
 }
 
 [dir="rtl"] .lib-hero__overlay {
-  background: linear-gradient(270deg,
-      rgba(10, 24, 56, 0.88) 0%,
-      rgba(10, 24, 56, 0.6) 55%,
-      rgba(10, 24, 56, 0.4) 100%);
+  background: linear-gradient(
+    270deg,
+    rgba(10, 24, 56, 0.88) 0%,
+    rgba(10, 24, 56, 0.6) 55%,
+    rgba(10, 24, 56, 0.4) 100%
+  );
 }

@@ -17,8 +17,6 @@ import {
 } from "lucide-react";
 import "./UniversityServices.css";
 
-/* Swap for a local image if you prefer, e.g.
-   import heroImage from "../../assets/services-hero.jpg"; */
 const HERO_IMAGE =
   "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1600&q=80";
 
@@ -31,7 +29,6 @@ const tabs = [
   "Support",
 ];
 
-/* `category` must match one of the tab names above (except "All Services"). */
 const services = [
   {
     id: "academic",
@@ -144,12 +141,11 @@ const services = [
   },
 ];
 
-/* ---------- Header ---------- */
 function PageHeader() {
   return (
     <header className="us-header">
       <div className="us-header__row">
-        <Landmark size={27} className="us-header__icon" />
+        <Landmark size={23} className="us-header__icon" />
         <h1 className="us-header__title">University Services</h1>
       </div>
       <p className="us-header__sub">
@@ -160,7 +156,6 @@ function PageHeader() {
   );
 }
 
-/* ---------- Hero ---------- */
 function Hero() {
   return (
     <section
@@ -169,14 +164,13 @@ function Hero() {
     >
       <div className="us-hero__overlay" />
       <div className="us-hero__content">
-        <Landmark size={39} strokeWidth={1.75} />
+        <Landmark size={33} strokeWidth={1.75} />
         <h2 className="us-hero__title">Your University Services Hub</h2>
       </div>
     </section>
   );
 }
 
-/* ---------- Filter tabs ---------- */
 function FilterTabs({ items, active, onChange }) {
   return (
     <div className="us-tabs" role="group" aria-label="Filter services">
@@ -195,24 +189,22 @@ function FilterTabs({ items, active, onChange }) {
   );
 }
 
-/* ---------- Service card ---------- */
 function ServiceCard({ service, onClick }) {
   const Icon = service.icon;
   return (
     <button type="button" className="us-card" onClick={() => onClick(service)}>
       <span className={`us-card__icon us-card__icon--${service.tone}`}>
-        <Icon size={24} />
+        <Icon size={20} />
       </span>
       <span className="us-card__text">
         <span className="us-card__title">{service.title}</span>
         <span className="us-card__desc">{service.description}</span>
       </span>
-      <ArrowRight size={20} className="us-card__arrow us-flip" />
+      <ArrowRight size={17} className="us-card__arrow us-flip" />
     </button>
   );
 }
 
-/* ---------- Page ---------- */
 export default function UniversityServices() {
   const [activeTab, setActiveTab] = useState(tabs[0]);
 
@@ -221,23 +213,24 @@ export default function UniversityServices() {
       ? services
       : services.filter((s) => s.category === activeTab);
 
-  // Replace with your router's navigate(service.to).
   const handleService = (service) => console.log("Open service:", service.to);
 
   return (
-    <div className="us-page">
-      <PageHeader />
-      <Hero />
-      <FilterTabs items={tabs} active={activeTab} onChange={setActiveTab} />
+    <div className="us-root">
+      <div className="us-page">
+        <PageHeader />
+        <Hero />
+        <FilterTabs items={tabs} active={activeTab} onChange={setActiveTab} />
 
-      <div className="us-grid">
-        {visible.map((service) => (
-          <ServiceCard
-            key={service.id}
-            service={service}
-            onClick={handleService}
-          />
-        ))}
+        <div className="us-grid">
+          {visible.map((service) => (
+            <ServiceCard
+              key={service.id}
+              service={service}
+              onClick={handleService}
+            />
+          ))}
+        </div>
       </div>
     </div>
   );

@@ -51,12 +51,11 @@ const recentOrders = [
   },
 ];
 
-/* ---------- Page header ---------- */
 function SalesHeader() {
   return (
     <header className="sales-header">
       <div className="sales-header__row">
-        <ShoppingCart size={24} className="sales-header__icon" />
+        <ShoppingCart size={20} className="sales-header__icon" />
         <h1 className="sales-header__title">Sales</h1>
       </div>
       <p className="sales-header__sub">
@@ -66,7 +65,6 @@ function SalesHeader() {
   );
 }
 
-/* ---------- Promo banner ---------- */
 function SalesBanner({ onBrowse }) {
   return (
     <section className="sales-banner">
@@ -79,11 +77,11 @@ function SalesBanner({ onBrowse }) {
           place.
         </p>
         <button type="button" className="sales-banner__btn" onClick={onBrowse}>
-          Browse Products <ArrowRight size={18} className="sales-flip" />
+          Browse Products <ArrowRight size={15} className="sales-flip" />
         </button>
       </div>
       <ShoppingCart
-        size={66}
+        size={56}
         strokeWidth={1.75}
         className="sales-banner__art"
         aria-hidden="true"
@@ -92,19 +90,17 @@ function SalesBanner({ onBrowse }) {
   );
 }
 
-/* ---------- Shared card header ---------- */
 function CardHeader({ title, onViewAll }) {
   return (
     <div className="sales-card__header">
       <h2 className="sales-card__title">{title}</h2>
       <button type="button" className="sales-link" onClick={onViewAll}>
-        View All <ArrowRight size={16} className="sales-flip" />
+        View All <ArrowRight size={14} className="sales-flip" />
       </button>
     </div>
   );
 }
 
-/* ---------- Popular categories ---------- */
 function PopularCategories({ items, onSelect, onViewAll }) {
   return (
     <section className="sales-card">
@@ -117,7 +113,7 @@ function PopularCategories({ items, onSelect, onViewAll }) {
             className={`sales-cat sales-cat--${tone}`}
             onClick={() => onSelect(id)}
           >
-            <Icon size={24} />
+            <Icon size={20} />
             <span>{label}</span>
           </button>
         ))}
@@ -126,7 +122,6 @@ function PopularCategories({ items, onSelect, onViewAll }) {
   );
 }
 
-/* ---------- Recent orders ---------- */
 function OrderRow({ order, onClick }) {
   const statusClass = order.status === "Delivered" ? "delivered" : "progress";
   return (
@@ -137,7 +132,7 @@ function OrderRow({ order, onClick }) {
         onClick={() => onClick(order)}
       >
         <span className="sales-order__icon">
-          <Package size={21} />
+          <Package size={18} />
         </span>
         <span className="sales-order__info">
           <span className="sales-order__name">{order.name}</span>
@@ -169,30 +164,30 @@ function RecentOrders({ orders, onSelect, onViewAll }) {
   );
 }
 
-/* ---------- Page ---------- */
 export default function Sales() {
-  // Replace these with real navigation / API calls.
   const handleBrowse = () => console.log("Browse products");
   const handleCategory = (id) => console.log("Category:", id);
   const handleOrder = (order) => console.log("Order:", order.id);
   const handleViewAll = (section) => console.log("View all:", section);
 
   return (
-    <div className="sales-page">
-      <SalesHeader />
-      <SalesBanner onBrowse={handleBrowse} />
+    <div className="sales-root">
+      <div className="sales-page">
+        <SalesHeader />
+        <SalesBanner onBrowse={handleBrowse} />
 
-      <div className="sales-grid">
-        <PopularCategories
-          items={categories}
-          onSelect={handleCategory}
-          onViewAll={() => handleViewAll("categories")}
-        />
-        <RecentOrders
-          orders={recentOrders}
-          onSelect={handleOrder}
-          onViewAll={() => handleViewAll("orders")}
-        />
+        <div className="sales-grid">
+          <PopularCategories
+            items={categories}
+            onSelect={handleCategory}
+            onViewAll={() => handleViewAll("categories")}
+          />
+          <RecentOrders
+            orders={recentOrders}
+            onSelect={handleOrder}
+            onViewAll={() => handleViewAll("orders")}
+          />
+        </div>
       </div>
     </div>
   );

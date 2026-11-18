@@ -1,3 +1,9 @@
+.us-root {
+  width: 100%;
+  container-type: inline-size;
+  container-name: us;
+}
+
 .us-page {
   --us-primary: #4a5be0;
   --us-primary-soft: #eef0ff;
@@ -7,11 +13,12 @@
   --us-surface: #ffffff;
 
   width: 100%;
-  max-width: none;
-  margin: 0 auto;
+  max-width: 1760px;
+  margin-inline: auto;
+  padding: 32px 36px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
   color: var(--us-ink);
   box-sizing: border-box;
 }
@@ -32,11 +39,10 @@
   outline-offset: 2px;
 }
 
-/* ---------- Header ---------- */
 .us-header__row {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
 }
 
 .us-header__icon {
@@ -45,23 +51,22 @@
 
 .us-header__title {
   margin: 0;
-  font-size: 28.5px;
+  font-size: 23.5px;
   font-weight: 500;
   line-height: 1.2;
 }
 
 .us-header__sub {
-  margin: 8px 0 0;
-  padding-inline-start: 39px;
-  font-size: 14px;
+  margin: 7px 0 0;
+  padding-inline-start: 34px;
+  font-size: 13px;
   color: #5d6785;
 }
 
-/* ---------- Hero ---------- */
 .us-hero {
   position: relative;
-  min-height: 174px;
-  border-radius: 17px;
+  min-height: 153px;
+  border-radius: 15px;
   overflow: hidden;
   background-color: #0e1b3a;
   background-size: cover;
@@ -79,31 +84,30 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 20px;
-  padding: 25px 31px;
+  gap: 18px;
+  padding: 22px 27px;
 }
 
 .us-hero__title {
   margin: 0;
-  font-size: 23px;
+  font-size: 19.5px;
   font-weight: 400;
 }
 
-/* ---------- Tabs ---------- */
 .us-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 11px;
+  gap: 10px;
 }
 
 .us-tab {
-  height: 34px;
-  padding: 0 20px;
+  height: 30px;
+  padding: 0 18px;
   border: 0;
-  border-radius: 11px;
+  border-radius: 10px;
   background: #edf0fb;
   color: #6b7699;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 500;
   transition: background 0.15s ease, color 0.15s ease;
 }
@@ -119,41 +123,39 @@
   color: #fff;
 }
 
-/* ---------- Grid ---------- */
 .us-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  gap: 12px;
 }
 
-/* ---------- Service card ---------- */
 .us-card {
   display: flex;
   align-items: center;
-  gap: 17px;
-  min-height: 81px;
-  padding: 14px 20px;
+  gap: 15px;
+  min-height: 71px;
+  padding: 12px 18px;
   text-align: start;
   color: var(--us-ink);
   background: var(--us-surface);
   border: 1px solid var(--us-border);
-  border-radius: 11px;
+  border-radius: 10px;
   box-shadow: 0 1px 4px rgba(15, 29, 69, 0.04);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .us-card:hover {
   border-color: #c9cffa;
-  box-shadow: 0 6px 17px rgba(74, 91, 224, 0.1);
+  box-shadow: 0 5px 15px rgba(74, 91, 224, 0.1);
 }
 
 .us-card__icon {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 42px;
+  height: 42px;
   flex-shrink: 0;
-  border-radius: 11px;
+  border-radius: 10px;
 }
 
 .us-card__icon--pink {
@@ -186,11 +188,11 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .us-card__title {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -204,7 +206,6 @@
   flex-shrink: 0;
 }
 
-/* ---------- RTL support (applies when <html dir="rtl"> or any ancestor has dir="rtl") ---------- */
 [dir="rtl"] .us-flip {
   transform: scaleX(-1);
 }
@@ -213,14 +214,21 @@
   background: linear-gradient(270deg, rgba(8, 18, 44, 0.85) 0%, rgba(8, 18, 44, 0.55) 60%, rgba(8, 18, 44, 0.35) 100%);
 }
 
-/* ---------- Responsive ---------- */
-@media (max-width: 1024px) {
+@container us (max-width: 960px) {
+  .us-page {
+    padding: 24px 22px;
+  }
+
   .us-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 640px) {
+@container us (max-width: 640px) {
+  .us-page {
+    padding: 18px 16px;
+  }
+
   .us-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -230,11 +238,17 @@
   }
 
   .us-header__title {
-    font-size: 26.5px;
+    font-size: 22px;
   }
 
   .us-hero__title {
-    font-size: 21px;
+    font-size: 18px;
+  }
+}
+
+@container us (max-width: 420px) {
+  .us-page {
+    padding: 14px 12px;
   }
 }
 

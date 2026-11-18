@@ -1,16 +1,16 @@
+
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import {
   Search,
   BookOpen,
-  ArrowRight,
+
   Users,
   Box,
 } from "lucide-react";
 
 import { useLanguage } from "../../context/LanguageContext";
 import "./Library.css";
-
 import HERO_IMAGE from "../../assets/library-hero-image.jpg";
 
 const translations = {
@@ -23,7 +23,7 @@ const translations = {
     search: "Search",
     searchLabel: "Search the library",
     featured: "Featured Books",
-    viewAll: "View All",
+    
     borrowRead: "Borrow / Read",
     loading: "Loading books from database...",
     noBooks: "No books found.",
@@ -90,12 +90,10 @@ function LibraryHero({ t }) {
       <div className="lib-hero__content">
         <div className="lib-hero__title-row">
           <BookOpen size={27} className="lib-hero__icon" />
-
           <h1 className="lib-hero__title">{t.library}</h1>
         </div>
 
         <p className="lib-hero__tagline">{t.tagline}</p>
-
         <p className="lib-hero__desc">{t.description}</p>
       </div>
     </section>
@@ -129,21 +127,12 @@ function LibrarySearch({ value, onChange, onSubmit, t }) {
 }
 
 // Section Header
-function SectionHeader({ title, onViewAll, t }) {
+function SectionHeader({ title }) {
   return (
     <div className="lib-section__header">
       <h2 className="lib-section__title">{title}</h2>
 
-      {onViewAll && (
-        <button
-          type="button"
-          className="lib-link"
-          onClick={onViewAll}
-        >
-          {t.viewAll}
-          <ArrowRight size={18} className="lib-flip" />
-        </button>
-      )}
+     
     </div>
   );
 }
@@ -167,7 +156,6 @@ function BookCard({ book, onAction, t }) {
       </div>
 
       <h3 className="lib-book__title">{book.title}</h3>
-
       <p className="lib-book__author">{book.author}</p>
 
       <button
@@ -225,7 +213,7 @@ function ServiceCard({ service, onClick }) {
       onClick={() => onClick(service)}
     >
       <span className="lib-service__icon">
-        <Icon size={24} />
+        <Icon size={20} />
       </span>
 
       <span className="lib-service__title">
@@ -308,7 +296,6 @@ export default function Library() {
         }
 
         const data = await response.json();
-
         setFeaturedBooks(removeDuplicateBooks(data));
       } catch (error) {
         console.error("Error fetching books:", error);
@@ -341,7 +328,6 @@ export default function Library() {
       }
 
       const data = await response.json();
-
       setFeaturedBooks(removeDuplicateBooks(data));
     } catch (error) {
       console.error("Error searching books:", error);
@@ -356,31 +342,42 @@ export default function Library() {
     navigate(`/library/book/${book.id}`);
   };
 
+  const handleViewAll = () => {
+    navigate("/library/catalog");
+  };
+
+  const handleService = (service) => {
+    navigate(service.to);
+  };
+
   return (
-    <div className="lib-page">
-      <LibraryHero t={t} />
+    <div className="lib-root">
+      <div className="lib-page">
+        <LibraryHero t={t} />
 
-      <LibrarySearch
-        value={query}
-        onChange={setQuery}
-        onSubmit={handleSearch}
-        t={t}
-      />
+        <LibrarySearch
+          value={query}
+          onChange={setQuery}
+          onSubmit={handleSearch}
+          t={t}
+        />
 
-      <div className="lib-grid">
-        <div className="lib-grid__main">
-          <FeaturedBooks
-            books={featuredBooks}
-            loading={loading}
-            onAction={handleBookAction}
-            t={t}
-          />
+        <div className="lib-grid">
+          <div className="lib-grid__main">
+            <FeaturedBooks
+              books={featuredBooks}
+              loading={loading}
+              onViewAll={handleViewAll}
+              onAction={handleBookAction}
+              t={t}
+            />
 
-          <LibraryServices
-            services={libraryServices}
-            onSelect={(service) => navigate(service.to)}
-            t={t}
-          />
+            <LibraryServices
+              services={libraryServices}
+              onSelect={handleService}
+              t={t}
+            />
+          </div>
         </div>
       </div>
     </div>

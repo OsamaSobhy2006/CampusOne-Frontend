@@ -23,10 +23,6 @@ import {
 } from "lucide-react";
 import "./LostFound.css";
 
-/* ---------- Data ----------
-   `image`: put a URL (or an imported local image) here to show a photo.
-   When it is empty, a coloured tile with the item's icon is shown instead.
-   `date` is an ISO string so sorting and formatting work. */
 const lostItems = [
   {
     id: "l1",
@@ -183,8 +179,6 @@ const sortOptions = [
   { id: "oldest", label: "Oldest" },
 ];
 
-/* In the "All" tab each column previews the same number of items so both cards end up equal in size.
-   "View All" (or the Lost / Found tab) shows everything. */
 const PREVIEW_COUNT = 3;
 
 const formatDate = (iso) => {
@@ -201,12 +195,11 @@ const formatDate = (iso) => {
   return `${day} · ${time}`;
 };
 
-/* ---------- Hero ---------- */
 function Hero() {
   return (
     <section className="lf-hero">
       <span className="lf-hero__badge">
-        <Search size={39} strokeWidth={2.25} />
+        <Search size={33} strokeWidth={2.25} />
       </span>
       <div className="lf-hero__text">
         <h1 className="lf-hero__title">Lost &amp; Found</h1>
@@ -222,13 +215,12 @@ function Hero() {
           Small items...
           <strong>Big stories!</strong>
         </p>
-        <Landmark size={66} strokeWidth={1.5} className="lf-hero__landmark" />
+        <Landmark size={56} strokeWidth={1.5} className="lf-hero__landmark" />
       </div>
     </section>
   );
 }
 
-/* ---------- Search + filters ---------- */
 function SearchPanel({
   query,
   onQueryChange,
@@ -241,7 +233,7 @@ function SearchPanel({
   return (
     <section className="lf-panel">
       <form className="lf-search" onSubmit={onSubmit} role="search">
-        <Search size={21} className="lf-search__icon" aria-hidden="true" />
+        <Search size={18} className="lf-search__icon" aria-hidden="true" />
         <input
           type="text"
           className="lf-search__input"
@@ -265,7 +257,7 @@ function SearchPanel({
               aria-pressed={tab === id}
               onClick={() => onTabChange(id)}
             >
-              {Icon && <Icon size={16} />}
+              {Icon && <Icon size={14} />}
               {label}
             </button>
           ))}
@@ -290,7 +282,6 @@ function SearchPanel({
   );
 }
 
-/* ---------- Items ---------- */
 function ItemCard({ item, onDetails, onMenu }) {
   const Icon = item.icon;
   return (
@@ -305,7 +296,7 @@ function ItemCard({ item, onDetails, onMenu }) {
           />
         ) : (
           <Icon
-            size={39}
+            size={33}
             strokeWidth={1.5}
             className="lf-item__fallback"
             aria-hidden="true"
@@ -325,15 +316,15 @@ function ItemCard({ item, onDetails, onMenu }) {
             aria-label={`More options for ${item.title}`}
             onClick={() => onMenu(item)}
           >
-            <MoreVertical size={20} />
+            <MoreVertical size={17} />
           </button>
         </div>
 
         <p className="lf-item__meta">
-          <MapPin size={14} /> {item.location}
+          <MapPin size={12} /> {item.location}
         </p>
         <p className="lf-item__meta">
-          <Calendar size={14} /> {formatDate(item.date)}
+          <Calendar size={12} /> {formatDate(item.date)}
         </p>
         <p className="lf-item__desc">{item.description}</p>
 
@@ -342,7 +333,7 @@ function ItemCard({ item, onDetails, onMenu }) {
           className="lf-item__btn"
           onClick={() => onDetails(item)}
         >
-          View Details <ArrowRight size={15} className="lf-flip" />
+          View Details <ArrowRight size={13} className="lf-flip" />
         </button>
       </div>
     </article>
@@ -358,7 +349,7 @@ function ItemsColumn({ title, items, limit, onViewAll, onDetails, onMenu }) {
           {title} {items.length}
         </h2>
         <button type="button" className="lf-link" onClick={onViewAll}>
-          View All <ArrowRight size={15} className="lf-flip" />
+          View All <ArrowRight size={13} className="lf-flip" />
         </button>
       </div>
 
@@ -380,12 +371,11 @@ function ItemsColumn({ title, items, limit, onViewAll, onDetails, onMenu }) {
   );
 }
 
-/* ---------- Side column ---------- */
 function SideHeader({ title }) {
   return (
     <div className="lf-card__header">
       <h2 className="lf-card__title">{title}</h2>
-      <ArrowRight size={18} className="lf-side__arrow lf-flip" />
+      <ArrowRight size={15} className="lf-side__arrow lf-flip" />
     </div>
   );
 }
@@ -403,13 +393,13 @@ function QuickActions({ actions, onSelect }) {
             onClick={() => onSelect(to)}
           >
             <span className="lf-action__icon">
-              <Icon size={20} />
+              <Icon size={17} />
             </span>
             <span className="lf-action__text">
               <span className="lf-action__title">{title}</span>
               <span className="lf-action__sub">{subtitle}</span>
             </span>
-            <ArrowRight size={16} className="lf-flip" />
+            <ArrowRight size={14} className="lf-flip" />
           </button>
         ))}
       </div>
@@ -421,7 +411,7 @@ function SafetyCard() {
   return (
     <aside className="lf-safety">
       <div className="lf-safety__head">
-        <ShieldCheck size={24} className="lf-safety__icon" />
+        <ShieldCheck size={20} className="lf-safety__icon" />
         <div>
           <h3 className="lf-safety__title">Campus Safety</h3>
           <p className="lf-safety__text">
@@ -430,7 +420,7 @@ function SafetyCard() {
         </div>
       </div>
       <Heart
-        size={51}
+        size={43}
         strokeWidth={1.75}
         className="lf-safety__heart"
         aria-hidden="true"
@@ -446,7 +436,7 @@ function TipsCard({ items }) {
       <ul className="lf-tips">
         {items.map((tip) => (
           <li key={tip} className="lf-tip">
-            <CheckCircle2 size={16} className="lf-tip__icon" />
+            <CheckCircle2 size={14} className="lf-tip__icon" />
             <span>{tip}</span>
           </li>
         ))}
@@ -465,9 +455,9 @@ function TogetherCard() {
         <br />
         safe!
       </p>
-      <Heart size={16} className="lf-together__heart" aria-hidden="true" />
+      <Heart size={14} className="lf-together__heart" aria-hidden="true" />
       <Landmark
-        size={51}
+        size={43}
         strokeWidth={1.5}
         className="lf-together__landmark"
         aria-hidden="true"
@@ -476,7 +466,23 @@ function TogetherCard() {
   );
 }
 
-/* ---------- Page ---------- */
+function filterAndSort(list, appliedQuery, sort) {
+  const q = appliedQuery.toLowerCase();
+  return list
+    .filter(
+      (i) =>
+        !q ||
+        i.title.toLowerCase().includes(q) ||
+        i.location.toLowerCase().includes(q) ||
+        i.description.toLowerCase().includes(q),
+    )
+    .sort((a, b) =>
+      sort === "newest"
+        ? new Date(b.date) - new Date(a.date)
+        : new Date(a.date) - new Date(b.date),
+    );
+}
+
 export default function LostFound() {
   const [query, setQuery] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
@@ -485,7 +491,7 @@ export default function LostFound() {
 
   const handleQueryChange = (value) => {
     setQuery(value);
-    if (value === "") setAppliedQuery(""); // clearing the box resets the results
+    if (value === "") setAppliedQuery("");
   };
 
   const handleSearch = (e) => {
@@ -493,82 +499,72 @@ export default function LostFound() {
     setAppliedQuery(query.trim());
   };
 
-  const prepare = (list) => {
-    const q = appliedQuery.toLowerCase();
-    return list
-      .filter(
-        (i) =>
-          !q ||
-          i.title.toLowerCase().includes(q) ||
-          i.location.toLowerCase().includes(q) ||
-          i.description.toLowerCase().includes(q),
-      )
-      .sort((a, b) =>
-        sort === "newest"
-          ? new Date(b.date) - new Date(a.date)
-          : new Date(a.date) - new Date(b.date),
-      );
-  };
-
-  const lost = useMemo(() => prepare(lostItems), [appliedQuery, sort]); // eslint-disable-line react-hooks/exhaustive-deps
-  const found = useMemo(() => prepare(foundItems), [appliedQuery, sort]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lost = useMemo(
+    () => filterAndSort(lostItems, appliedQuery, sort),
+    [appliedQuery, sort],
+  );
+  const found = useMemo(
+    () => filterAndSort(foundItems, appliedQuery, sort),
+    [appliedQuery, sort],
+  );
 
   const showLost = tab === "all" || tab === "lost";
   const showFound = tab === "all" || tab === "found";
   const previewLimit = tab === "all" ? PREVIEW_COUNT : undefined;
 
-  // Replace these with your router's navigate() / real API calls.
   const handleDetails = (item) => console.log("View details:", item.id);
   const handleMenu = (item) => console.log("Item menu:", item.id);
   const handleViewAll = (type) => console.log("View all:", type);
   const handleAction = (to) => console.log("Navigate to:", to);
 
   return (
-    <div className="lf-page">
-      <div className="lf-main">
-        <Hero />
+    <div className="lf-root">
+      <div className="lf-page">
+        <div className="lf-main">
+          <Hero />
 
-        <SearchPanel
-          query={query}
-          onQueryChange={handleQueryChange}
-          onSubmit={handleSearch}
-          tab={tab}
-          onTabChange={setTab}
-          sort={sort}
-          onSortChange={setSort}
-        />
+          <SearchPanel
+            query={query}
+            onQueryChange={handleQueryChange}
+            onSubmit={handleSearch}
+            tab={tab}
+            onTabChange={setTab}
+            sort={sort}
+            onSortChange={setSort}
+          />
 
-        <div
-          className={`lf-columns${showLost && showFound ? "" : " lf-columns--single"}`}
-        >
-          {showLost && (
-            <ItemsColumn
-              title="Lost Items"
-              items={lost}
-              limit={previewLimit}
-              onViewAll={() => handleViewAll("lost")}
-              onDetails={handleDetails}
-              onMenu={handleMenu}
-            />
-          )}
-          {showFound && (
-            <ItemsColumn
-              title="Found Items"
-              items={found}
-              limit={previewLimit}
-              onViewAll={() => handleViewAll("found")}
-              onDetails={handleDetails}
-              onMenu={handleMenu}
-            />
-          )}
+          <div
+            className={`lf-columns${showLost && showFound ? "" : " lf-columns--single"}`}
+          >
+            {showLost && (
+              <ItemsColumn
+                title="Lost Items"
+                items={lost}
+                limit={previewLimit}
+                onViewAll={() => handleViewAll("lost")}
+                onDetails={handleDetails}
+                onMenu={handleMenu}
+              />
+            )}
+            {showFound && (
+              <ItemsColumn
+                title="Found Items"
+                items={found}
+                limit={previewLimit}
+                onViewAll={() => handleViewAll("found")}
+                onDetails={handleDetails}
+                onMenu={handleMenu}
+              />
+            )}
+          </div>
         </div>
-      </div>
 
-      <div className="lf-side">
-        <QuickActions actions={quickActions} onSelect={handleAction} />
-        <SafetyCard />
-        <TipsCard items={tips} />
-        <TogetherCard />
+        <div className="lf-side">
+          <QuickActions actions={quickActions} onSelect={handleAction} />
+          <SafetyCard />
+          <TipsCard items={tips} />
+          <TogetherCard />
+        </div>
       </div>
     </div>
   );
