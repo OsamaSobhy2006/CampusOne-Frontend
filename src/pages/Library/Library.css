@@ -10,10 +10,10 @@
 
   width: 100%;
   max-width: none;
-  margin: 0 auto;
+  margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 24px;
   color: var(--lib-ink);
   box-sizing: border-box;
 }
@@ -35,6 +35,7 @@
 }
 
 /* ---------- Hero ---------- */
+
 .lib-hero {
   position: relative;
   min-height: 151px;
@@ -46,12 +47,16 @@
   color: #fff;
   display: flex;
   align-items: center;
+  width: 100%;
 }
 
 .lib-hero__overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, rgba(10, 24, 56, 0.88) 0%, rgba(10, 24, 56, 0.6) 55%, rgba(10, 24, 56, 0.4) 100%);
+  background: linear-gradient(90deg,
+      rgba(10, 24, 56, 0.88) 0%,
+      rgba(10, 24, 56, 0.6) 55%,
+      rgba(10, 24, 56, 0.4) 100%);
 }
 
 .lib-hero__content {
@@ -93,6 +98,7 @@
 }
 
 /* ---------- Search ---------- */
+
 .lib-search {
   display: flex;
   align-items: center;
@@ -102,6 +108,7 @@
   border-radius: var(--lib-radius);
   padding: 11px;
   box-shadow: 0 1px 4px rgba(15, 29, 69, 0.04);
+  width: 100%;
 }
 
 .lib-search__icon {
@@ -150,42 +157,55 @@
   background: var(--lib-primary-hover);
 }
 
-/* ---------- Layout grid ---------- */
+/* ---------- Layout Grid ---------- */
+
 .lib-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(294px, 24%, 392px);
-  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
   align-items: start;
+  width: 100%;
 }
 
-.lib-grid__main,
-.lib-grid__side {
+.lib-grid__main {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 24px;
   min-width: 0;
+  width: 100%;
 }
 
-/* ---------- Generic card + section header ---------- */
+/* Hide unused sidebar */
+
+.lib-grid__side {
+  display: none;
+}
+
+/* ---------- Generic Card ---------- */
+
 .lib-card {
   background: var(--lib-surface);
   border: 1px solid var(--lib-border);
   border-radius: var(--lib-radius);
-  padding: 20px 17px;
+  padding: 24px 20px;
   box-shadow: 0 1px 4px rgba(15, 29, 69, 0.04);
+  width: 100%;
+  min-width: 0;
 }
+
+/* ---------- Section Header ---------- */
 
 .lib-section__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 17px;
+  margin-bottom: 20px;
   padding: 0 2px;
 }
 
 .lib-section__title {
   margin: 0;
-  font-size: 17.5px;
+  font-size: 19px;
   font-weight: 500;
   color: var(--lib-ink);
 }
@@ -206,22 +226,28 @@
   text-decoration: underline;
 }
 
-/* ---------- Featured books ---------- */
+/* ---------- Featured Books ---------- */
+
 .lib-books {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  gap: 20px;
+  align-items: stretch;
+  width: 100%;
 }
 
 .lib-book {
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
   min-width: 0;
 }
 
 .lib-book__cover {
   aspect-ratio: 3 / 2;
-  border-radius: 8px;
+  width: 100%;
+  border-radius: 9px;
   padding: 14px;
   display: flex;
   flex-direction: column;
@@ -232,12 +258,15 @@
   text-align: center;
   box-shadow: 0 8px 20px rgba(15, 29, 69, 0.18);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
+  margin-bottom: 10px;
 }
 
 .lib-book:hover .lib-book__cover {
   transform: translateY(-2px);
   box-shadow: 0 14px 25px rgba(15, 29, 69, 0.22);
 }
+
+/* Book Cover Colors */
 
 .lib-book__cover--navy {
   background: linear-gradient(135deg, #0b2557 0%, #123f80 100%);
@@ -262,18 +291,30 @@
   max-width: 90%;
 }
 
+/* Book Information */
+
 .lib-book__title {
-  margin: 11px 0 0;
-  font-size: 11.5px;
+  font-size: 15px;
   font-weight: 500;
   color: var(--lib-ink);
+  margin: 11px 0 0;
+  min-height: 40px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .lib-book__author {
-  margin: 4px 0 0;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--lib-muted);
+  margin: 4px 0 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
+
+/* Borrow Button */
 
 .lib-book__btn {
   align-self: flex-start;
@@ -293,108 +334,22 @@
   color: #fff;
 }
 
-/* ---------- Quick access ---------- */
-.lib-quick {
-  padding: 20px 17px 8px;
-}
-
-.lib-quick__heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 0 0 11px;
-  padding: 0 6px;
-}
-
-.lib-quick__heading-arrow {
-  color: var(--lib-primary);
-}
-
-.lib-quick__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.lib-quick__list li+li {
-  border-top: 1px solid var(--lib-border);
-}
-
-.lib-quick__item {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 15px 6px;
-  border: 0;
-  background: none;
-  text-align: start;
-  color: var(--lib-ink);
-  border-radius: 8px;
-}
-
-.lib-quick__item:hover {
-  background: #f6f7fc;
-}
-
-.lib-quick__label {
-  flex: 1;
-  font-size: 12.5px;
-}
-
-.lib-quick__icon {
-  flex-shrink: 0;
-}
-
-.lib-quick__arrow {
-  color: var(--lib-muted);
-  flex-shrink: 0;
-}
-
-/* ---------- Goals card ---------- */
-.lib-goals {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  padding: 20px 20px;
-  border-radius: var(--lib-radius);
-  background: linear-gradient(135deg, #f1efff 0%, #f7f6ff 100%);
-  border: 1px solid #e6e3fb;
-}
-
-.lib-goals__icon {
-  color: var(--lib-primary);
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-
-.lib-goals__title {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: #2b3a9e;
-}
-
-.lib-goals__desc {
-  margin: 6px 0 0;
-  font-size: 11px;
-  color: #6b72a1;
-}
-
 /* ---------- Services ---------- */
+
 .lib-services {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  width: 100%;
 }
 
 .lib-service {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
-  padding: 17px;
-  min-height: 109px;
+  gap: 5px;
+  padding: 20px;
+  min-height: 145px;
   text-align: start;
   background: var(--lib-surface);
   border: 1px solid var(--lib-border);
@@ -411,8 +366,8 @@
 .lib-service__icon {
   display: grid;
   place-items: center;
-  width: 39px;
-  height: 39px;
+  width: 42px;
+  height: 42px;
   margin-bottom: 8px;
   border-radius: 11px;
   background: var(--lib-primary-soft);
@@ -420,43 +375,78 @@
 }
 
 .lib-service__title {
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 600;
 }
 
 .lib-service__desc {
-  font-size: 10px;
+  font-size: 12px;
+  color: var(--lib-muted);
+  line-height: 1.5;
+}
+
+/* ---------- Library Catalog ---------- */
+
+.lib-catalog-header {
+  padding: 10px 2px;
+}
+
+.lib-catalog-title {
+  margin: 18px 0 6px;
+  color: var(--lib-ink);
+  font-size: 27px;
+  font-weight: 600;
+}
+
+.lib-catalog-description {
+  margin: 0;
+  color: var(--lib-muted);
+  font-size: 14px;
+}
+
+.lib-catalog-message {
+  padding: 30px 15px;
+  text-align: center;
   color: var(--lib-muted);
 }
 
+.lib-catalog-error {
+  color: #dc3545;
+}
+
+.lib-catalog-availability {
+  margin: 0 0 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #16845b;
+}
+
 /* ---------- Responsive ---------- */
+
 @media (max-width: 1024px) {
-  .lib-grid {
-    grid-template-columns: minmax(0, 1fr);
+  .lib-books {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  /* right column moves below, laid out side by side when there is room */
-  .lib-grid__side {
-    display: grid;
+  .lib-services {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
   }
 }
 
 @media (max-width: 768px) {
-
-  .lib-books,
-  .lib-services {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .lib-hero__title {
+    font-size: 26px;
   }
 
-  .lib-hero__title {
-    font-size: 26.5px;
+  .lib-card {
+    padding: 20px 16px;
   }
 }
 
 @media (max-width: 560px) {
-  .lib-grid__side {
+
+  .lib-books,
+  .lib-services {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -469,13 +459,7 @@
   }
 }
 
-@media (max-width: 420px) {
-
-  .lib-books,
-  .lib-services {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
+/* ---------- Reduced Motion ---------- */
 
 @media (prefers-reduced-motion: reduce) {
   .lib-page * {
@@ -483,11 +467,15 @@
   }
 }
 
-/* ---------- RTL support (applies when <html dir="rtl"> or any ancestor has dir="rtl") ---------- */
+/* ---------- RTL Support ---------- */
+
 [dir="rtl"] .lib-flip {
   transform: scaleX(-1);
 }
 
 [dir="rtl"] .lib-hero__overlay {
-  background: linear-gradient(270deg, rgba(10, 24, 56, 0.88) 0%, rgba(10, 24, 56, 0.6) 55%, rgba(10, 24, 56, 0.4) 100%);
+  background: linear-gradient(270deg,
+      rgba(10, 24, 56, 0.88) 0%,
+      rgba(10, 24, 56, 0.6) 55%,
+      rgba(10, 24, 56, 0.4) 100%);
 }

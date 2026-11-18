@@ -1,228 +1,223 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router";
 import {
   Search,
   BookOpen,
   ArrowRight,
-  Sparkles,
   Users,
-  Library as LibraryIcon,
   Box,
-  BookMarked,
-  FileText,
 } from "lucide-react";
+
+import { useLanguage } from "../../context/LanguageContext";
 import "./Library.css";
 
-/* Swap this for a local image if you prefer, e.g.
-   import heroImage from "../../assets/library-hero.jpg"; */
-const HERO_IMAGE =
-  "https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=1600&q=80";
+import HERO_IMAGE from "../../assets/library-hero-image.jpg";
 
-const featuredBooks = [
-  { id: 1, title: "Clean Code", author: "Robert C. Martin", cover: "navy" },
-  {
-    id: 2,
-    title: "Database System Concepts",
-    author: "Abraham Silberschatz",
-    cover: "teal",
+const translations = {
+  en: {
+    library: "CampusOne Library",
+    tagline: "Explore. Learn. Grow.",
+    description:
+      "Access books, digital resources, and study materials to support your academic journey.",
+    searchPlaceholder: "Search for books, authors, or topics...",
+    search: "Search",
+    searchLabel: "Search the library",
+    featured: "Featured Books",
+    viewAll: "View All",
+    borrowRead: "Borrow / Read",
+    loading: "Loading books from database...",
+    noBooks: "No books found.",
+    searchError: "Failed to search books.",
+    services: "Library Services",
+    borrowReturn: "Borrow & Return",
+    borrowDescription: "Manage your borrowed books and returns",
+    studyGroups: "Study Groups",
+    studyDescription: "Connect with students and learn together",
+    research: "Research Support",
+    researchDescription: "Get AI-powered help with your academic research",
   },
-  {
-    id: 3,
-    title: "Design Patterns",
-    author: "Erich Gamma et al.",
-    cover: "indigo",
-  },
-  { id: 4, title: "Computer Networks", author: "James Kurose", cover: "ocean" },
-];
 
-/* Add a `to` path to each item and use your router's <Link> if you want real navigation. */
-const quickAccessItems = [
-  {
-    id: "e-resources",
-    label: "E-Resources",
-    icon: BookOpen,
-    to: "/library/e-resources",
+  ar: {
+    library: "مكتبة CampusOne",
+    tagline: "اكتشف. تعلّم. تطوّر.",
+    description:
+      "استكشف الكتب والمصادر الرقمية والمواد التعليمية لدعم رحلتك الأكاديمية.",
+    searchPlaceholder: "ابحث عن كتاب أو مؤلف أو موضوع...",
+    search: "بحث",
+    searchLabel: "ابحث في المكتبة",
+    featured: "الكتب المميزة",
+    viewAll: "عرض الكل",
+    borrowRead: "استعارة / قراءة",
+    loading: "جاري تحميل الكتب من قاعدة البيانات...",
+    noBooks: "لم يتم العثور على كتب.",
+    searchError: "حدث خطأ أثناء البحث عن الكتب.",
+    services: "خدمات المكتبة",
+    borrowReturn: "الاستعارة والإرجاع",
+    borrowDescription: "إدارة الكتب المستعارة وعمليات الإرجاع",
+    studyGroups: "مجموعات الدراسة",
+    studyDescription: "تواصل مع الطلاب وتعلموا معًا",
+    research: "الدعم البحثي",
+    researchDescription: "احصل على مساعدة بالذكاء الاصطناعي في أبحاثك الأكاديمية",
   },
-  {
-    id: "catalog",
-    label: "Library Catalog",
-    icon: LibraryIcon,
-    to: "/library/catalog",
-  },
-  {
-    id: "borrowed",
-    label: "My Borrowed Books",
-    icon: BookMarked,
-    to: "/library/borrowed",
-  },
-  {
-    id: "study",
-    label: "Study Resources",
-    icon: FileText,
-    to: "/library/study-resources",
-  },
-];
+};
 
-const libraryServices = [
-  {
-    id: "search",
-    title: "Search Books",
-    description: "Find help and resources",
-    icon: Search,
-  },
-  {
-    id: "borrow",
-    title: "Borrow & Return",
-    description: "Find help and resources",
-    icon: BookOpen,
-  },
-  {
-    id: "rooms",
-    title: "Study Rooms",
-    description: "Find help and resources",
-    icon: Users,
-  },
-  {
-    id: "research",
-    title: "Research Support",
-    description: "Find help and resources",
-    icon: Box,
-  },
-];
+// Remove duplicate books
+function removeDuplicateBooks(books) {
+  if (!Array.isArray(books)) return [];
 
-/* ---------- Hero ---------- */
-function LibraryHero() {
+  const uniqueBooks = new Map();
+
+  books.forEach((book) => {
+    const key = `${book.title?.trim().toLowerCase()}-${book.author?.trim().toLowerCase()}`;
+
+    if (!uniqueBooks.has(key)) {
+      uniqueBooks.set(key, book);
+    }
+  });
+
+  return Array.from(uniqueBooks.values());
+}
+
+// Hero Section
+function LibraryHero({ t }) {
   return (
     <section
       className="lib-hero"
       style={{ backgroundImage: `url(${HERO_IMAGE})` }}
     >
       <div className="lib-hero__overlay" />
+
       <div className="lib-hero__content">
         <div className="lib-hero__title-row">
           <BookOpen size={27} className="lib-hero__icon" />
-          <h1 className="lib-hero__title">CampusOne Library</h1>
+
+          <h1 className="lib-hero__title">{t.library}</h1>
         </div>
-        <p className="lib-hero__tagline">Explore. Learn. Grow.</p>
-        <p className="lib-hero__desc">
-          Access books, digital resources, and study materials to support your
-          academic journey.
-        </p>
+
+        <p className="lib-hero__tagline">{t.tagline}</p>
+
+        <p className="lib-hero__desc">{t.description}</p>
       </div>
     </section>
   );
 }
 
-/* ---------- Search ---------- */
-function LibrarySearch({ value, onChange, onSubmit }) {
+// Search Component
+function LibrarySearch({ value, onChange, onSubmit, t }) {
   return (
     <form className="lib-search" onSubmit={onSubmit} role="search">
-      <Search size={24} className="lib-search__icon" aria-hidden="true" />
+      <Search
+        size={24}
+        className="lib-search__icon"
+        aria-hidden="true"
+      />
+
       <input
         type="text"
         className="lib-search__input"
-        placeholder="Search for books, authors, or topics..."
+        placeholder={t.searchPlaceholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        aria-label="Search the library"
+        aria-label={t.searchLabel}
       />
+
       <button type="submit" className="lib-search__btn">
-        Search
+        {t.search}
       </button>
     </form>
   );
 }
 
-/* ---------- Section header ---------- */
-function SectionHeader({ title, onViewAll }) {
+// Section Header
+function SectionHeader({ title, onViewAll, t }) {
   return (
     <div className="lib-section__header">
       <h2 className="lib-section__title">{title}</h2>
-      <button type="button" className="lib-link" onClick={onViewAll}>
-        View All <ArrowRight size={18} className="lib-flip" />
-      </button>
+
+      {onViewAll && (
+        <button
+          type="button"
+          className="lib-link"
+          onClick={onViewAll}
+        >
+          {t.viewAll}
+          <ArrowRight size={18} className="lib-flip" />
+        </button>
+      )}
     </div>
   );
 }
 
-/* ---------- Featured books ---------- */
-function BookCard({ book, onAction }) {
+// Book Card
+function BookCard({ book, onAction, t }) {
   return (
-    <article className="lib-book">
-      <div className={`lib-book__cover lib-book__cover--${book.cover}`}>
+    <article
+      className="lib-book"
+      onClick={() => onAction(book)}
+      style={{ cursor: "pointer" }}
+    >
+      <div
+        className={`lib-book__cover lib-book__cover--${book.cover || "navy"}`}
+      >
         <BookOpen size={33} strokeWidth={1.75} />
-        <span className="lib-book__cover-title">{book.title}</span>
+
+        <span className="lib-book__cover-title">
+          {book.title}
+        </span>
       </div>
+
       <h3 className="lib-book__title">{book.title}</h3>
+
       <p className="lib-book__author">{book.author}</p>
+
       <button
         type="button"
         className="lib-book__btn"
-        onClick={() => onAction(book)}
+        onClick={(e) => {
+          e.stopPropagation();
+          onAction(book);
+        }}
       >
-        Borrow / Read
+        {t.borrowRead}
       </button>
     </article>
   );
 }
 
-function FeaturedBooks({ books, onViewAll, onAction }) {
+// Featured Books
+function FeaturedBooks({ books, loading, onViewAll, onAction, t }) {
   return (
     <section className="lib-card">
-      <SectionHeader title="Featured Books" onViewAll={onViewAll} />
-      <div className="lib-books">
-        {books.map((book) => (
-          <BookCard key={book.id} book={book} onAction={onAction} />
-        ))}
-      </div>
+      <SectionHeader
+        title={t.featured}
+        onViewAll={onViewAll}
+        t={t}
+      />
+
+      {loading ? (
+        <p className="lib-catalog-message">{t.loading}</p>
+      ) : books.length === 0 ? (
+        <p className="lib-catalog-message">{t.noBooks}</p>
+      ) : (
+        <div className="lib-books">
+          {books.map((book) => (
+            <BookCard
+              key={book.id}
+              book={book}
+              onAction={onAction}
+              t={t}
+            />
+          ))}
+        </div>
+      )}
     </section>
   );
 }
 
-/* ---------- Quick access ---------- */
-function QuickAccess({ items, onNavigate }) {
-  return (
-    <section className="lib-card lib-quick">
-      <h2 className="lib-section__title lib-quick__heading">
-        Quick Access
-        <ArrowRight size={21} className="lib-quick__heading-arrow lib-flip" />
-      </h2>
-      <ul className="lib-quick__list">
-        {items.map(({ id, label, icon: Icon, to }) => (
-          <li key={id}>
-            <button
-              type="button"
-              className="lib-quick__item"
-              onClick={() => onNavigate(to)}
-            >
-              <Icon size={20} className="lib-quick__icon" />
-              <span className="lib-quick__label">{label}</span>
-              <ArrowRight size={18} className="lib-quick__arrow lib-flip" />
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-/* ---------- Goals card ---------- */
-function GoalsCard() {
-  return (
-    <aside className="lib-goals">
-      <Sparkles size={27} className="lib-goals__icon" />
-      <div>
-        <h3 className="lib-goals__title">Small Steps. Big Goals.</h3>
-        <p className="lib-goals__desc">
-          Everything you need, in one connected campus.
-        </p>
-      </div>
-    </aside>
-  );
-}
-
-/* ---------- Services ---------- */
+// Service Card
 function ServiceCard({ service, onClick }) {
   const Icon = service.icon;
+
   return (
     <button
       type="button"
@@ -232,67 +227,160 @@ function ServiceCard({ service, onClick }) {
       <span className="lib-service__icon">
         <Icon size={24} />
       </span>
-      <span className="lib-service__title">{service.title}</span>
-      <span className="lib-service__desc">{service.description}</span>
+
+      <span className="lib-service__title">
+        {service.title}
+      </span>
+
+      <span className="lib-service__desc">
+        {service.description}
+      </span>
     </button>
   );
 }
 
-function LibraryServices({ services, onViewAll, onSelect }) {
+// Library Services
+function LibraryServices({ services, onSelect, t }) {
   return (
     <section className="lib-card">
-      <SectionHeader title="Library Services" onViewAll={onViewAll} />
+      <SectionHeader title={t.services} t={t} />
+
       <div className="lib-services">
         {services.map((service) => (
-          <ServiceCard key={service.id} service={service} onClick={onSelect} />
+          <ServiceCard
+            key={service.id}
+            service={service}
+            onClick={onSelect}
+          />
         ))}
       </div>
     </section>
   );
 }
 
-/* ---------- Page ---------- */
+// Main Library Page
 export default function Library() {
-  const [query, setQuery] = useState("");
+  const navigate = useNavigate();
+  const { language } = useLanguage();
 
-  // Replace these handlers with real navigation / API calls.
-  const handleSearch = (e) => {
+  const t = translations[language] || translations.en;
+
+  const [query, setQuery] = useState("");
+  const [featuredBooks, setFeaturedBooks] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const libraryServices = [
+    {
+      id: "borrow",
+      title: t.borrowReturn,
+      description: t.borrowDescription,
+      icon: BookOpen,
+      to: "/library/borrowed",
+    },
+    {
+      id: "study-groups",
+      title: t.studyGroups,
+      description: t.studyDescription,
+      icon: Users,
+      to: "/study-groups",
+    },
+    {
+      id: "research",
+      title: t.research,
+      description: t.researchDescription,
+      icon: Box,
+      to: "/ai-assistant",
+    },
+  ];
+
+  // Fetch Featured Books
+  useEffect(() => {
+    const fetchBooks = async () => {
+      try {
+        setLoading(true);
+
+        const response = await fetch(
+          "https://localhost:7125/api/Books/featured"
+        );
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch books");
+        }
+
+        const data = await response.json();
+
+        setFeaturedBooks(removeDuplicateBooks(data));
+      } catch (error) {
+        console.error("Error fetching books:", error);
+        setFeaturedBooks([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchBooks();
+  }, []);
+
+  // Search Books
+  const handleSearch = async (e) => {
     e.preventDefault();
+
     const q = query.trim();
+
     if (!q) return;
-    console.log("Search library for:", q);
+
+    try {
+      setLoading(true);
+
+      const response = await fetch(
+        `https://localhost:7125/api/books/search?q=${encodeURIComponent(q)}`
+      );
+
+      if (!response.ok) {
+        throw new Error(t.searchError);
+      }
+
+      const data = await response.json();
+
+      setFeaturedBooks(removeDuplicateBooks(data));
+    } catch (error) {
+      console.error("Error searching books:", error);
+      setFeaturedBooks([]);
+    } finally {
+      setLoading(false);
+    }
   };
-  const handleBookAction = (book) => console.log("Borrow / Read:", book.title);
-  const handleViewAll = (section) => console.log("View all:", section);
-  const handleNavigate = (to) => console.log("Navigate to:", to); // e.g. navigate(to) from react-router
-  const handleService = (service) => console.log("Service:", service.title);
+
+  // Navigate to Book Details
+  const handleBookAction = (book) => {
+    navigate(`/library/book/${book.id}`);
+  };
 
   return (
     <div className="lib-page">
-      <LibraryHero />
+      <LibraryHero t={t} />
+
       <LibrarySearch
         value={query}
         onChange={setQuery}
         onSubmit={handleSearch}
+        t={t}
       />
 
       <div className="lib-grid">
         <div className="lib-grid__main">
           <FeaturedBooks
             books={featuredBooks}
-            onViewAll={() => handleViewAll("books")}
+            loading={loading}
             onAction={handleBookAction}
+            t={t}
           />
+
           <LibraryServices
             services={libraryServices}
-            onViewAll={() => handleViewAll("services")}
-            onSelect={handleService}
+            onSelect={(service) => navigate(service.to)}
+            t={t}
           />
-        </div>
-
-        <div className="lib-grid__side">
-          <QuickAccess items={quickAccessItems} onNavigate={handleNavigate} />
-          <GoalsCard />
         </div>
       </div>
     </div>

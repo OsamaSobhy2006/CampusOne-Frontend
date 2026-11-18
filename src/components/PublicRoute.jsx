@@ -1,18 +1,35 @@
-import { Navigate, Outlet } from "react-router";
+
+import { Navigate, Outlet } from 'react-router';
+import { useEffect, useState } from 'react';
 
 function PublicRoute() {
-    const token = localStorage.getItem("accessToken");
-    const expiresAt = localStorage.getItem("tokenExpiresAt");
+  const [isAuthenticated, setIsAuthenticated] = useState(null);
 
-    const expirationTime = expiresAt ? new Date(expiresAt).getTime() : 0;
+  useEffect(() => {
+    const token = localStorage.getItem('accessToken');
+    const expiresAt = localStorage.getItem('tokenExpiresAt');
 
-    const isAuthenticated = Boolean(token) && Number.isFinite(expirationTime) && expirationTime > Date.now();
+    const expirationTime = expiresAt
+      ? new Date(expiresAt).getTime()
+      : 0;
 
-    if (isAuthenticated) 
-        return <Navigate to="/home" replace />;
-    
+    const isValid =
+      Boolean(token) &&
+      Number.isFinite(expirationTime) &&
+      expirationTime > Date.now();
 
-    return <Outlet />;
+    setIsAuthenticated(isValid);
+  }, []);
+
+  if (isAuthenticated === null) {
+    return null;
+  }
+
+  if (isAuthenticated) {
+    return <Navigate to="/home" replace />;
+  }
+
+  return <Outlet />;
 }
 
 export default PublicRoute;

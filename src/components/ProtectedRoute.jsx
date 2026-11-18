@@ -1,35 +1,50 @@
-import { Navigate, Outlet, useLocation } from "react-router";
 
-function isTokenValid(token, expiresAt) {
-    if (!token || !expiresAt) 
-        return false;
-    
-
-    const expirationTime = new Date(expiresAt).getTime();
-    const currentTime = new Date().getTime();
-
-    return Number.isFinite(expirationTime) && expirationTime > currentTime;
-}
+import { Navigate, Outlet, useLocation } from 'react-router';
+import { useEffect, useState } from 'react';
 
 function ProtectedRoute() {
-    const location = useLocation();
-    const token = localStorage.getItem("accessToken");
-    const expiresAt = localStorage.getItem("tokenExpiresAt");
+  const location = useLocation();
 
-    const isAuthenticated = isTokenValid(token, expiresAt);
+  const [isAuthenticated, setIsAuthenticated] = useState(null);
 
-    if (!isAuthenticated) {
-        localStorage.removeItem("accessToken");
-        localStorage.removeItem("tokenExpiresAt");
-        localStorage.removeItem("userEmail");
-        localStorage.removeItem("userRoles");
+  useEffect(() => {
+    const token = localStorage.getItem('accessToken');
+    const expiresAt = localStorage.getItem('tokenExpiresAt');
 
-        return (
-        <Navigate to="/login" replace state={{ from: location }} />
-        );
+    const expirationTime = expiresAt
+      ? new Date(expiresAt).getTime()
+      : 0;
+
+    const isValid =
+      Boolean(token) &&
+      Number.isFinite(expirationTime) &&
+      expirationTime > Date.now();
+
+    if (!isValid) {
+      localStorage.removeItem('accessToken');
+      localStorage.removeItem('tokenExpiresAt');
+      localStorage.removeItem('userEmail');
+      localStorage.removeItem('userRoles');
     }
 
-    return <Outlet />;
+    setIsAuthenticated(isValid);
+  }, []);
+
+  if (isAuthenticated === null) {
+    return null;
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ from: location }}
+      />
+    );
+  }
+
+  return <Outlet />;
 }
 
 export default ProtectedRoute;
