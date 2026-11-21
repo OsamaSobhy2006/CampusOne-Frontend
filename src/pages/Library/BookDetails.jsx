@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router";
 import {
@@ -183,6 +182,8 @@ const BookDetails = () => {
       const [bookResponse, statusResponse] = await Promise.all([
         authenticatedFetch(`/Books/${id}`),
         authenticatedFetch(`/Borrow/status/${id}`),
+        authenticatedFetch(`/Books/${id}`),
+        authenticatedFetch(`/Borrow/status/${id}`),
       ]);
 
       if (!bookResponse.ok) {
@@ -307,6 +308,8 @@ const BookDetails = () => {
 
       const response = await authenticatedFetch(
         `/Borrow/request/${id}`,
+      const response = await authenticatedFetch(
+        `/Borrow/request/${id}`,
         {
           method: "POST",
         }
@@ -351,6 +354,8 @@ const BookDetails = () => {
       setReturning(true);
       setMessage(null);
 
+      const response = await authenticatedFetch(
+        `/Borrow/return/${borrowStatus.id}`,
       const response = await authenticatedFetch(
         `/Borrow/return/${borrowStatus.id}`,
         {
@@ -398,6 +403,8 @@ const BookDetails = () => {
       setPayingFine(true);
       setMessage(null);
 
+      const response = await authenticatedFetch(
+        `/Borrow/create-checkout-session/${borrowStatus.id}`,
       const response = await authenticatedFetch(
         `/Borrow/create-checkout-session/${borrowStatus.id}`,
         {

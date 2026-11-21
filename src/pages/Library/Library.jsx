@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import {
@@ -291,7 +290,7 @@ export default function Library() {
     },
   ];
 
-  // Fetch Featured Books
+  // Fetch Featured Books using authenticatedFetch
   useEffect(() => {
     const fetchBooks = async () => {
       try {
@@ -325,7 +324,7 @@ export default function Library() {
     fetchBooks();
   }, []);
 
-  // Search Books
+  // Search Books using authenticatedFetch
   const handleSearch = async (e) => {
     e.preventDefault();
 
