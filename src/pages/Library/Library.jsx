@@ -4,7 +4,6 @@ import { useNavigate } from "react-router";
 import {
   Search,
   BookOpen,
-
   Users,
   Box,
 } from "lucide-react";
@@ -12,6 +11,22 @@ import {
 import { useLanguage } from "../../context/LanguageContext";
 import "./Library.css";
 import HERO_IMAGE from "../../assets/library-hero-image.jpg";
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+
+// Get Authorization Headers
+function getAuthHeaders() {
+  const token = localStorage.getItem("accessToken");
+
+  if (!token) {
+    throw new Error("User is not authenticated. Please login first.");
+  }
+
+  return {
+    Accept: "application/json",
+    Authorization: `Bearer ${token}`,
+  };
+}
 
 const translations = {
   en: {
@@ -23,7 +38,6 @@ const translations = {
     search: "Search",
     searchLabel: "Search the library",
     featured: "Featured Books",
-    
     borrowRead: "Borrow / Read",
     loading: "Loading books from database...",
     noBooks: "No books found.",
@@ -34,7 +48,8 @@ const translations = {
     studyGroups: "Study Groups",
     studyDescription: "Connect with students and learn together",
     research: "Research Support",
-    researchDescription: "Get AI-powered help with your academic research",
+    researchDescription:
+      "Get AI-powered help with your academic research",
   },
 
   ar: {
@@ -57,11 +72,12 @@ const translations = {
     studyGroups: "مجموعات الدراسة",
     studyDescription: "تواصل مع الطلاب وتعلموا معًا",
     research: "الدعم البحثي",
-    researchDescription: "احصل على مساعدة بالذكاء الاصطناعي في أبحاثك الأكاديمية",
+    researchDescription:
+      "احصل على مساعدة بالذكاء الاصطناعي في أبحاثك الأكاديمية",
   },
 };
 
-// Remove duplicate books
+// Remove Duplicate Books
 function removeDuplicateBooks(books) {
   if (!Array.isArray(books)) return [];
 
@@ -131,8 +147,6 @@ function SectionHeader({ title }) {
   return (
     <div className="lib-section__header">
       <h2 className="lib-section__title">{title}</h2>
-
-     
     </div>
   );
 }
@@ -173,14 +187,10 @@ function BookCard({ book, onAction, t }) {
 }
 
 // Featured Books
-function FeaturedBooks({ books, loading, onViewAll, onAction, t }) {
+function FeaturedBooks({ books, loading, onAction, t }) {
   return (
     <section className="lib-card">
-      <SectionHeader
-        title={t.featured}
-        onViewAll={onViewAll}
-        t={t}
-      />
+      <SectionHeader title={t.featured} />
 
       {loading ? (
         <p className="lib-catalog-message">{t.loading}</p>
@@ -231,7 +241,7 @@ function ServiceCard({ service, onClick }) {
 function LibraryServices({ services, onSelect, t }) {
   return (
     <section className="lib-card">
-      <SectionHeader title={t.services} t={t} />
+      <SectionHeader title={t.services} />
 
       <div className="lib-services">
         {services.map((service) => (
@@ -288,14 +298,21 @@ export default function Library() {
         setLoading(true);
 
         const response = await fetch(
-          "https://localhost:7125/api/Books/featured"
+          `${API_BASE_URL}/Books/featured`,
+          {
+            method: "GET",
+            headers: getAuthHeaders(),
+          }
         );
 
         if (!response.ok) {
-          throw new Error("Failed to fetch books");
+          throw new Error(
+            `Failed to fetch books: ${response.status}`
+          );
         }
 
         const data = await response.json();
+
         setFeaturedBooks(removeDuplicateBooks(data));
       } catch (error) {
         console.error("Error fetching books:", error);
@@ -320,14 +337,21 @@ export default function Library() {
       setLoading(true);
 
       const response = await fetch(
-        `https://localhost:7125/api/books/search?q=${encodeURIComponent(q)}`
+        `${API_BASE_URL}/Books/search?q=${encodeURIComponent(q)}`,
+        {
+          method: "GET",
+          headers: getAuthHeaders(),
+        }
       );
 
       if (!response.ok) {
-        throw new Error(t.searchError);
+        throw new Error(
+          `Failed to search books: ${response.status}`
+        );
       }
 
       const data = await response.json();
+
       setFeaturedBooks(removeDuplicateBooks(data));
     } catch (error) {
       console.error("Error searching books:", error);
@@ -367,7 +391,6 @@ export default function Library() {
             <FeaturedBooks
               books={featuredBooks}
               loading={loading}
-              onViewAll={handleViewAll}
               onAction={handleBookAction}
               t={t}
             />
