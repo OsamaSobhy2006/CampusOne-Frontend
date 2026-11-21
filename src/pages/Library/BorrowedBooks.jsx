@@ -19,25 +19,22 @@ import {
 import { useLanguage } from "../../context/LanguageContext";
 import "./BorrowedBooks.css";
 
-const API_ORIGIN = "https://localhost:7125";
-const API_URL = `${API_ORIGIN}/Borrow`;
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+const API_URL = `${API_BASE_URL}/Borrow`;
 
-// دالة مساعدة لعمل الـ fetch مع إرسال الـ Token تلقائياً
-const authenticatedFetch = async (endpoint, options = {}) => {
+// Authorization Headers
+function getAuthHeaders() {
   const token = localStorage.getItem("accessToken");
 
-  const headers = {
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    ...options.headers,
+  if (!token) {
+    throw new Error("User is not authenticated. Please login first.");
+  }
+
+  return {
+    Accept: "application/json",
+    Authorization: `Bearer ${token}`,
   };
-
-  const response = await fetch(`${API_ORIGIN}${endpoint}`, {
-    ...options,
-    headers,
-  });
-
-  return response;
-};
+}
 
 const translate = (language, en, ar) =>
   language === "ar" ? ar : en;
@@ -82,6 +79,7 @@ function getStatusText(status, language) {
     : status;
 }
 
+// Borrowed Book Card
 function BorrowedBookCard({
   book,
   onReturn,
@@ -106,6 +104,7 @@ function BorrowedBookCard({
         <div className="borrowed-book-heading">
           <div>
             <h3>{book.title}</h3>
+
             <p className="borrowed-book-author">
               {translate(language, "By", "بواسطة")} {book.author}
             </p>
@@ -127,32 +126,44 @@ function BorrowedBookCard({
         <div className="borrowed-book-dates">
           <div className="borrowed-date-item">
             <CalendarDays size={17} />
+
             <div>
               <span>
                 {translate(language, "Borrowed on", "تاريخ الاستعارة")}
               </span>
-              <strong>{formatDate(book.borrowDate, language)}</strong>
+
+              <strong>
+                {formatDate(book.borrowDate, language)}
+              </strong>
             </div>
           </div>
 
           <div className="borrowed-date-item">
             <Clock size={17} />
+
             <div>
               <span>
                 {translate(language, "Due date", "تاريخ التسليم")}
               </span>
-              <strong>{formatDate(book.dueDate, language)}</strong>
+
+              <strong>
+                {formatDate(book.dueDate, language)}
+              </strong>
             </div>
           </div>
 
           {isReturned && (
             <div className="borrowed-date-item">
               <RotateCcw size={17} />
+
               <div>
                 <span>
                   {translate(language, "Returned on", "تاريخ الإرجاع")}
                 </span>
-                <strong>{formatDate(book.returnDate, language)}</strong>
+
+                <strong>
+                  {formatDate(book.returnDate, language)}
+                </strong>
               </div>
             </div>
           )}
@@ -164,6 +175,7 @@ function BorrowedBookCard({
               <strong>
                 {translate(language, "Late return fine", "غرامة التأخير")}
               </strong>
+
               <span>
                 {book.isFinePaid
                   ? translate(language, "Payment completed", "تم الدفع")
@@ -178,7 +190,12 @@ function BorrowedBookCard({
         ) : (
           <div className="borrowed-no-fine">
             <CheckCircle2 size={16} />
-            {translate(language, "No outstanding fine", "لا توجد غرامات مستحقة")}
+
+            {translate(
+              language,
+              "No outstanding fine",
+              "لا توجد غرامات مستحقة"
+            )}
           </div>
         )}
 
@@ -197,6 +214,7 @@ function BorrowedBookCard({
             disabled={isReturned || busy}
           >
             <RotateCcw size={17} />
+
             {isReturned
               ? translate(language, "Returned", "تم الإرجاع")
               : translate(language, "Return Book", "إرجاع الكتاب")}
@@ -210,6 +228,7 @@ function BorrowedBookCard({
               disabled={busy}
             >
               <CreditCard size={17} />
+
               {translate(language, "Pay Fine", "دفع الغرامة")}
             </button>
           )}
@@ -219,6 +238,7 @@ function BorrowedBookCard({
   );
 }
 
+// Main Borrowed Books Page
 export default function BorrowedBooks() {
   const navigate = useNavigate();
   const { language } = useLanguage();
@@ -234,27 +254,36 @@ export default function BorrowedBooks() {
   const [selectedBook, setSelectedBook] = useState(null);
   const [returning, setReturning] = useState(false);
 
+  // Fetch Borrowed Books
   const fetchBorrowedBooks = async () => {
     try {
       setLoading(true);
       setError("");
 
-      const response = await authenticatedFetch("/Borrow/my-borrowed-books");
+      const response = await fetch(
+        `${API_URL}/my-borrowed-books`,
+        {
+          method: "GET",
+          headers: getAuthHeaders(),
+        }
+      );
 
       if (!response.ok) {
         throw new Error(
           translate(
             language,
-            "Could not load your borrowed books.",
-            "تعذر تحميل الكتب المستعارة."
+            `Could not load your borrowed books. Status: ${response.status}`,
+            `تعذر تحميل الكتب المستعارة. كود الخطأ: ${response.status}`
           )
         );
       }
 
       const data = await response.json();
+
       setBooks(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error("Error loading borrowed books:", err);
+
       setError(
         err.message ||
           translate(language, "Something went wrong.", "حدث خطأ ما.")
@@ -268,8 +297,11 @@ export default function BorrowedBooks() {
     fetchBorrowedBooks();
   }, []);
 
+  // Filter Books
   const activeBooks = books.filter(
-    (book) => book.status === "Borrowed" || book.status === "Overdue"
+    (book) =>
+      book.status === "Borrowed" ||
+      book.status === "Overdue"
   );
 
   const returnedBooks = books.filter(
@@ -283,17 +315,21 @@ export default function BorrowedBooks() {
         ? returnedBooks
         : books;
 
+  // Calculate Unpaid Fines
   const unpaidFines = books
     .filter((book) => !book.isFinePaid)
     .reduce(
-      (total, book) => total + Number(book.fineAmount || 0),
+      (total, book) =>
+        total + Number(book.fineAmount || 0),
       0
     );
 
+  // Open Return Confirmation
   const handleReturn = (book) => {
     setSelectedBook(book);
   };
 
+  // Confirm Return
   const confirmReturn = async () => {
     if (!selectedBook) return;
 
@@ -303,9 +339,12 @@ export default function BorrowedBooks() {
       setMessage("");
       setError("");
 
-      const response = await authenticatedFetch(
-        `/Borrow/return/${selectedBook.borrowRequestId}`,
-        { method: "POST" }
+      const response = await fetch(
+        `${API_URL}/return/${selectedBook.borrowRequestId}`,
+        {
+          method: "POST",
+          headers: getAuthHeaders(),
+        }
       );
 
       const responseText = await response.text();
@@ -313,7 +352,11 @@ export default function BorrowedBooks() {
       if (!response.ok) {
         throw new Error(
           responseText ||
-            translate(language, "Could not return this book.", "تعذر إرجاع الكتاب.")
+            translate(
+              language,
+              "Could not return this book.",
+              "تعذر إرجاع الكتاب."
+            )
         );
       }
 
@@ -331,7 +374,11 @@ export default function BorrowedBooks() {
     } catch (err) {
       setError(
         err.message ||
-          translate(language, "Could not return this book.", "تعذر إرجاع الكتاب.")
+          translate(
+            language,
+            "Could not return this book.",
+            "تعذر إرجاع الكتاب."
+          )
       );
     } finally {
       setReturning(false);
@@ -339,28 +386,36 @@ export default function BorrowedBooks() {
     }
   };
 
+  // Pay Fine
   const handlePayFine = async (book) => {
     try {
       setBusyId(book.borrowRequestId);
       setMessage("");
       setError("");
 
-      const response = await authenticatedFetch(
-        `/Borrow/create-checkout-session/${book.borrowRequestId}`,
-        { method: "POST" }
+      const response = await fetch(
+        `${API_URL}/create-checkout-session/${book.borrowRequestId}`,
+        {
+          method: "POST",
+          headers: getAuthHeaders(),
+        }
       );
 
-      const data = await response.json();
+      const data = await response.json().catch(() => null);
 
       if (!response.ok) {
         throw new Error(
-          data.message ||
-            data.title ||
-            translate(language, "Could not start fine payment.", "تعذر بدء عملية دفع الغرامة.")
+          data?.message ||
+            data?.title ||
+            translate(
+              language,
+              `Could not start fine payment. Status: ${response.status}`,
+              `تعذر بدء عملية دفع الغرامة. كود الخطأ: ${response.status}`
+            )
         );
       }
 
-      if (!data.checkoutUrl) {
+      if (!data?.checkoutUrl) {
         throw new Error(
           translate(
             language,
@@ -374,14 +429,22 @@ export default function BorrowedBooks() {
     } catch (err) {
       setError(
         err.message ||
-          translate(language, "Could not start fine payment.", "تعذر بدء عملية دفع الغرامة.")
+          translate(
+            language,
+            "Could not start fine payment.",
+            "تعذر بدء عملية دفع الغرامة."
+          )
       );
+
       setBusyId(null);
     }
   };
 
   return (
-    <main className="borrowed-page" dir={isArabic ? "rtl" : "ltr"}>
+    <main
+      className="borrowed-page"
+      dir={isArabic ? "rtl" : "ltr"}
+    >
       <header className="borrowed-page-header">
         <button
           type="button"
@@ -390,8 +453,11 @@ export default function BorrowedBooks() {
         >
           <ArrowLeft
             size={18}
-            style={{ transform: isArabic ? "rotate(180deg)" : "none" }}
+            style={{
+              transform: isArabic ? "rotate(180deg)" : "none",
+            }}
           />
+
           {translate(language, "Back to Library", "العودة إلى المكتبة")}
         </button>
 
@@ -404,6 +470,7 @@ export default function BorrowedBooks() {
             <h1>
               {translate(language, "My Borrowed Books", "كتبي المستعارة")}
             </h1>
+
             <p>
               {translate(
                 language,
@@ -415,15 +482,22 @@ export default function BorrowedBooks() {
         </div>
       </header>
 
+      {/* Statistics */}
       <section className="borrowed-stats">
         <div className="borrowed-stat-card">
           <span className="borrowed-stat-icon">
             <BookOpen size={21} />
           </span>
+
           <div>
             <strong>{activeBooks.length}</strong>
+
             <span>
-              {translate(language, "Currently Borrowed", "الكتب المستعارة حاليًا")}
+              {translate(
+                language,
+                "Currently Borrowed",
+                "الكتب المستعارة حاليًا"
+              )}
             </span>
           </div>
         </div>
@@ -432,10 +506,16 @@ export default function BorrowedBooks() {
           <span className="borrowed-stat-icon returned-icon">
             <CheckCircle2 size={21} />
           </span>
+
           <div>
             <strong>{returnedBooks.length}</strong>
+
             <span>
-              {translate(language, "Returned Books", "الكتب التي تم إرجاعها")}
+              {translate(
+                language,
+                "Returned Books",
+                "الكتب التي تم إرجاعها"
+              )}
             </span>
           </div>
         </div>
@@ -444,17 +524,22 @@ export default function BorrowedBooks() {
           <span className="borrowed-stat-icon fine-icon">
             <CreditCard size={21} />
           </span>
+
           <div>
-            <strong>
-              {unpaidFines.toFixed(2)} EGP
-            </strong>
+            <strong>{unpaidFines.toFixed(2)} EGP</strong>
+
             <span>
-              {translate(language, "Unpaid Fines", "الغرامات غير المدفوعة")}
+              {translate(
+                language,
+                "Unpaid Fines",
+                "الغرامات غير المدفوعة"
+              )}
             </span>
           </div>
         </div>
       </section>
 
+      {/* Alerts */}
       {message && (
         <div className="borrowed-alert borrowed-alert--success">
           <CheckCircle2 size={18} />
@@ -469,12 +554,18 @@ export default function BorrowedBooks() {
         </div>
       )}
 
+      {/* Books List */}
       <section className="borrowed-list-section">
         <div className="borrowed-list-heading">
           <div>
             <h2>
-              {translate(language, "Your Library Activity", "نشاطك في المكتبة")}
+              {translate(
+                language,
+                "Your Library Activity",
+                "نشاطك في المكتبة"
+              )}
             </h2>
+
             <p>
               {translate(
                 language,
@@ -495,6 +586,7 @@ export default function BorrowedBooks() {
           </button>
         </div>
 
+        {/* Filters */}
         <div className="borrowed-filters">
           <button
             type="button"
@@ -521,12 +613,22 @@ export default function BorrowedBooks() {
           </button>
         </div>
 
+        {/* Loading */}
         {loading ? (
           <div className="borrowed-empty-state">
-            <RefreshCw size={30} className="borrowed-loading-icon" />
+            <RefreshCw
+              size={30}
+              className="borrowed-loading-icon"
+            />
+
             <h3>
-              {translate(language, "Loading your books...", "جاري تحميل كتبك...")}
+              {translate(
+                language,
+                "Loading your books...",
+                "جاري تحميل كتبك..."
+              )}
             </h3>
+
             <p>
               {translate(
                 language,
@@ -538,29 +640,62 @@ export default function BorrowedBooks() {
         ) : error && books.length === 0 ? (
           <div className="borrowed-empty-state">
             <AlertCircle size={34} />
+
             <h3>
-              {translate(language, "Unable to load books", "تعذر تحميل الكتب")}
+              {translate(
+                language,
+                "Unable to load books",
+                "تعذر تحميل الكتب"
+              )}
             </h3>
+
             <p>{error}</p>
-            <button type="button" onClick={fetchBorrowedBooks}>
+
+            <button
+              type="button"
+              onClick={fetchBorrowedBooks}
+            >
               {translate(language, "Try Again", "حاول مرة أخرى")}
             </button>
           </div>
         ) : displayedBooks.length === 0 ? (
           <div className="borrowed-empty-state">
             <Library size={36} />
+
             <h3>
               {filter === "active"
-                ? translate(language, "No books currently borrowed", "لا توجد كتب مستعارة حاليًا")
+                ? translate(
+                    language,
+                    "No books currently borrowed",
+                    "لا توجد كتب مستعارة حاليًا"
+                  )
                 : filter === "returned"
-                  ? translate(language, "No returned books yet", "لم يتم إرجاع أي كتب بعد")
-                  : translate(language, "No borrowing history yet", "لا يوجد سجل استعارات حتى الآن")}
+                  ? translate(
+                      language,
+                      "No returned books yet",
+                      "لم يتم إرجاع أي كتب بعد"
+                    )
+                  : translate(
+                      language,
+                      "No borrowing history yet",
+                      "لا يوجد سجل استعارات حتى الآن"
+                    )}
             </h3>
+
             <p>
               {filter === "active"
-                ? translate(language, "Books you borrow will appear here.", "الكتب التي تستعيرها ستظهر هنا.")
-                : translate(language, "Explore the library and borrow your first book.", "تصفح المكتبة واستعر كتابك الأول.")}
+                ? translate(
+                    language,
+                    "Books you borrow will appear here.",
+                    "الكتب التي تستعيرها ستظهر هنا."
+                  )
+                : translate(
+                    language,
+                    "Explore the library and borrow your first book.",
+                    "تصفح المكتبة واستعر كتابك الأول."
+                  )}
             </p>
+
             <button
               type="button"
               onClick={() => navigate("/library/catalog")}
@@ -584,6 +719,7 @@ export default function BorrowedBooks() {
         )}
       </section>
 
+      {/* Return Confirmation Modal */}
       {selectedBook && (
         <div
           className="return-modal-overlay"
@@ -612,13 +748,27 @@ export default function BorrowedBooks() {
             </div>
 
             <h2 id="return-modal-title">
-              {translate(language, "Return this book?", "هل تريد إرجاع هذا الكتاب؟")}
+              {translate(
+                language,
+                "Return this book?",
+                "هل تريد إرجاع هذا الكتاب؟"
+              )}
             </h2>
 
             <p className="return-modal-description">
-              {translate(language, "Are you sure you want to return", "هل أنت متأكد أنك تريد إرجاع")}
+              {translate(
+                language,
+                "Are you sure you want to return",
+                "هل أنت متأكد أنك تريد إرجاع"
+              )}
+
               <strong> {selectedBook.title} </strong>
-              {translate(language, "to the library?", "إلى المكتبة؟")}
+
+              {translate(
+                language,
+                "to the library?",
+                "إلى المكتبة؟"
+              )}
             </p>
 
             <p className="return-modal-note">
@@ -647,13 +797,26 @@ export default function BorrowedBooks() {
               >
                 {returning ? (
                   <>
-                    <RefreshCw size={17} className="borrowed-loading-icon" />
-                    {translate(language, "Returning...", "جاري الإرجاع...")}
+                    <RefreshCw
+                      size={17}
+                      className="borrowed-loading-icon"
+                    />
+
+                    {translate(
+                      language,
+                      "Returning...",
+                      "جاري الإرجاع..."
+                    )}
                   </>
                 ) : (
                   <>
                     <RotateCcw size={17} />
-                    {translate(language, "Confirm Return", "تأكيد الإرجاع")}
+
+                    {translate(
+                      language,
+                      "Confirm Return",
+                      "تأكيد الإرجاع"
+                    )}
                   </>
                 )}
               </button>

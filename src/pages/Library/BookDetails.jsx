@@ -15,23 +15,21 @@ import { useLanguage } from "../../context/LanguageContext";
 import "./BookDetails.css";
 
 const API_ORIGIN = "https://localhost:7125";
-const API_URL = `${API_ORIGIN}`;
+const API_URL = API_ORIGIN;
 
-// دالة مساعدة لعمل الـ fetch مع إرسال الـ Token تلقائياً
 const authenticatedFetch = async (endpoint, options = {}) => {
   const token = localStorage.getItem("accessToken");
 
   const headers = {
+    Accept: "application/json",
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...options.headers,
   };
 
-  const response = await fetch(`${API_URL}${endpoint}`, {
+  return fetch(`${API_URL}${endpoint}`, {
     ...options,
     headers,
   });
-
-  return response;
 };
 
 const translations = {
@@ -49,7 +47,7 @@ const translations = {
     verifyError: "Unable to verify payment.",
     paymentCancelled: "Payment was cancelled.",
     borrowUnavailable: "Book is not available for borrowing.",
-    borrowSuccess: "Book borrowed successfully for 14 days",
+    borrowSuccess: "Book borrowed successfully for 2 days",
     borrowError: "An error occurred while borrowing.",
     borrowRequestNotFound: "Borrow request not found.",
     returnUnavailable: "Unable to return this book.",
@@ -76,7 +74,7 @@ const translations = {
     outstandingFine: "Outstanding fine:",
     redirecting: "Redirecting to Stripe...",
     payFine: "Pay Fine with Stripe",
-    borrowed: "Borrowed",
+    borrowed: "Currently Borrowed",
     borrowing: "Borrowing...",
     borrowBook: "Borrow Book",
     returning: "Returning...",
@@ -109,7 +107,7 @@ const translations = {
     verifyError: "تعذر التحقق من الدفع.",
     paymentCancelled: "تم إلغاء عملية الدفع.",
     borrowUnavailable: "الكتاب غير متاح للاستعارة.",
-    borrowSuccess: "تمت استعارة الكتاب بنجاح لمدة 14 يومًا",
+    borrowSuccess: "تمت استعارة الكتاب بنجاح لمدة يومين",
     borrowError: "حدث خطأ أثناء استعارة الكتاب.",
     borrowRequestNotFound: "طلب الاستعارة غير موجود.",
     returnUnavailable: "تعذر إرجاع هذا الكتاب.",
@@ -136,7 +134,7 @@ const translations = {
     outstandingFine: "الغرامة المستحقة:",
     redirecting: "جاري تحويلك إلى Stripe...",
     payFine: "ادفع الغرامة عبر Stripe",
-    borrowed: "مستعار",
+    borrowed: "مستعار حاليًا",
     borrowing: "جاري الاستعارة...",
     borrowBook: "استعارة الكتاب",
     returning: "جاري الإرجاع...",
@@ -176,12 +174,14 @@ const BookDetails = () => {
   const [showReturnModal, setShowReturnModal] = useState(false);
   const [message, setMessage] = useState(null);
 
-  // Fetch Book Details and Borrow Status
+  // Fetch book details and current user's borrow status
   const fetchBookDetails = useCallback(async () => {
     try {
       setLoading(true);
 
       const [bookResponse, statusResponse] = await Promise.all([
+        authenticatedFetch(`/Books/${id}`),
+        authenticatedFetch(`/Borrow/status/${id}`),
         authenticatedFetch(`/Books/${id}`),
         authenticatedFetch(`/Borrow/status/${id}`),
       ]);
@@ -200,7 +200,7 @@ const BookDetails = () => {
         setBorrowStatus(null);
       }
     } catch (error) {
-      console.error("Error:", error);
+      console.error("Error loading book details:", error);
 
       setMessage({
         type: "error",
@@ -215,12 +215,14 @@ const BookDetails = () => {
     fetchBookDetails();
   }, [fetchBookDetails]);
 
-  // Verify Payment After Returning From Stripe
+  // Verify payment after returning from Stripe
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const paymentResult = params.get("payment");
 
     if (!paymentResult) return;
+
+    let cancelled = false;
 
     const verifyPayment = async () => {
       try {
@@ -233,6 +235,8 @@ const BookDetails = () => {
           let paymentConfirmed = false;
 
           for (let attempt = 0; attempt < 5; attempt++) {
+            if (cancelled) return;
+
             const response = await authenticatedFetch(
               `/Borrow/status/${id}`
             );
@@ -242,6 +246,9 @@ const BookDetails = () => {
             }
 
             const data = await response.json();
+
+            if (cancelled) return;
+
             setBorrowStatus(data);
 
             if (data.isFinePaid) {
@@ -249,17 +256,19 @@ const BookDetails = () => {
               break;
             }
 
-            await new Promise((resolve) =>
-              setTimeout(resolve, 2000)
-            );
+            if (attempt < 4) {
+              await new Promise((resolve) => setTimeout(resolve, 2000));
+            }
           }
 
-          setMessage({
-            type: paymentConfirmed ? "success" : "error",
-            text: paymentConfirmed
-              ? t.paymentSuccess
-              : t.paymentPending,
-          });
+          if (!cancelled) {
+            setMessage({
+              type: paymentConfirmed ? "success" : "error",
+              text: paymentConfirmed
+                ? t.paymentSuccess
+                : t.paymentPending,
+            });
+          }
         } else if (paymentResult === "cancelled") {
           setMessage({
             type: "error",
@@ -267,28 +276,38 @@ const BookDetails = () => {
           });
         }
       } catch (error) {
-        setMessage({
-          type: "error",
-          text: error.message || t.verifyError,
-        });
+        if (!cancelled) {
+          setMessage({
+            type: "error",
+            text: error.message || t.verifyError,
+          });
+        }
       } finally {
-        window.history.replaceState(
-          {},
-          document.title,
-          window.location.pathname
-        );
+        if (!cancelled) {
+          window.history.replaceState(
+            {},
+            document.title,
+            window.location.pathname
+          );
+        }
       }
     };
 
     verifyPayment();
-  }, [id, t]);
 
-  // Borrow Book
+    return () => {
+      cancelled = true;
+    };
+  }, [id, language]);
+
+  // Borrow book
   const handleBorrow = async () => {
     try {
       setBorrowing(true);
       setMessage(null);
 
+      const response = await authenticatedFetch(
+        `/Borrow/request/${id}`,
       const response = await authenticatedFetch(
         `/Borrow/request/${id}`,
         {
@@ -299,7 +318,9 @@ const BookDetails = () => {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || t.borrowUnavailable);
+        throw new Error(
+          data.message || data.title || t.borrowUnavailable
+        );
       }
 
       await fetchBookDetails();
@@ -318,12 +339,12 @@ const BookDetails = () => {
     }
   };
 
-  // Open Return Confirmation Modal
+  // Open return confirmation
   const handleReturnBook = () => {
     setShowReturnModal(true);
   };
 
-  // Confirm and Return Book
+  // Confirm and return book
   const confirmReturnBook = async () => {
     try {
       if (!borrowStatus?.id) {
@@ -335,6 +356,8 @@ const BookDetails = () => {
 
       const response = await authenticatedFetch(
         `/Borrow/return/${borrowStatus.id}`,
+      const response = await authenticatedFetch(
+        `/Borrow/return/${borrowStatus.id}`,
         {
           method: "POST",
         }
@@ -343,7 +366,9 @@ const BookDetails = () => {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || t.returnUnavailable);
+        throw new Error(
+          data.message || data.title || t.returnUnavailable
+        );
       }
 
       setShowReturnModal(false);
@@ -364,7 +389,7 @@ const BookDetails = () => {
     }
   };
 
-  // Pay Fine With Stripe
+  // Pay fine with Stripe
   const handlePayFine = async () => {
     try {
       if (!borrowStatus?.id) {
@@ -380,6 +405,8 @@ const BookDetails = () => {
 
       const response = await authenticatedFetch(
         `/Borrow/create-checkout-session/${borrowStatus.id}`,
+      const response = await authenticatedFetch(
+        `/Borrow/create-checkout-session/${borrowStatus.id}`,
         {
           method: "POST",
         }
@@ -388,7 +415,9 @@ const BookDetails = () => {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || t.paymentSessionError);
+        throw new Error(
+          data.message || data.title || t.paymentSessionError
+        );
       }
 
       if (!data.checkoutUrl) {
@@ -406,15 +435,13 @@ const BookDetails = () => {
     }
   };
 
-  // Get PDF URL
-  const rawPdfUrl = book?.fileUrl; 
+  // PDF URL
+  const rawPdfUrl = book?.fileUrl;
 
   const pdfUrl = rawPdfUrl
     ? rawPdfUrl.startsWith("http")
       ? rawPdfUrl
-      : `${API_ORIGIN}${
-          rawPdfUrl.startsWith("/") ? "" : "/"
-        }${rawPdfUrl}`
+      : `${API_ORIGIN}${rawPdfUrl.startsWith("/") ? "" : "/"}${rawPdfUrl}`
     : null;
 
   const handleReadOnline = () => {
@@ -441,8 +468,19 @@ const BookDetails = () => {
     );
   }
 
-  const isBorrowed = borrowStatus?.isBorrowed === true;
-  const fineAmount = borrowStatus?.fineAmount || 0;
+  // Global book availability: visible to every user
+  const isBookAvailable = book.isAvailable === true;
+
+  // Current user's personal borrow status
+  const isBorrowedByCurrentUser =
+    borrowStatus?.isBorrowed === true;
+
+  // Only the borrower can return the book
+  const canReturnBook =
+    isBorrowedByCurrentUser &&
+    borrowStatus?.status !== "Returned";
+
+  const fineAmount = Number(borrowStatus?.fineAmount || 0);
   const isFinePaid = borrowStatus?.isFinePaid === true;
 
   const borrowDate = borrowStatus?.borrowDate
@@ -530,16 +568,18 @@ const BookDetails = () => {
             </p>
           </div>
 
-          {/* Availability */}
+          {/* Global Availability */}
           <div className="book-tags">
             <span
               className={`tag ${
-                isBorrowed
-                  ? "tag-unavailable"
-                  : "tag-available"
+                isBookAvailable
+                  ? "tag-available"
+                  : "tag-unavailable"
               }`}
             >
-              {isBorrowed ? t.currentlyBorrowed : t.available}
+              {isBookAvailable
+                ? t.available
+                : t.currentlyBorrowed}
             </span>
 
             <span className="tag tag-type">
@@ -556,19 +596,26 @@ const BookDetails = () => {
             </p>
           </div>
 
-          {/* Borrow Information */}
+          {/* Personal Borrow Information
+              Keep visible after return for the owner */}
           {borrowStatus?.id && (
             <div className="borrow-info">
               {borrowDate && (
-                <p>{t.borrowDate}: {borrowDate}</p>
+                <p>
+                  {t.borrowDate}: {borrowDate}
+                </p>
               )}
 
               {dueDate && (
-                <p>{t.dueDate}: {dueDate}</p>
+                <p>
+                  {t.dueDate}: {dueDate}
+                </p>
               )}
 
               {returnDate && (
-                <p>{t.returnDate}: {returnDate}</p>
+                <p>
+                  {t.returnDate}: {returnDate}
+                </p>
               )}
 
               <p>
@@ -577,14 +624,16 @@ const BookDetails = () => {
                   borrowStatus.status}
               </p>
 
-              <p>
-                {t.finePayment}: {isFinePaid ? t.paid : t.unpaid}
-              </p>
+              {fineAmount > 0 && (
+                <p>
+                  {t.finePayment}: {isFinePaid ? t.paid : t.unpaid}
+                </p>
+              )}
             </div>
           )}
 
-          {/* Fine */}
-          {fineAmount > 0 && (
+          {/* Fine: visible to the owner even after returning */}
+          {borrowStatus?.id && fineAmount > 0 && (
             <div className="fine-warning-box">
               {isFinePaid ? (
                 <>
@@ -592,7 +641,7 @@ const BookDetails = () => {
 
                   <span>
                     {t.finePaid}{" "}
-                    <strong>{fineAmount} EGP</strong>
+                    <strong>{fineAmount.toFixed(2)} EGP</strong>
                   </span>
                 </>
               ) : (
@@ -601,7 +650,7 @@ const BookDetails = () => {
 
                   <span>
                     {t.outstandingFine}{" "}
-                    <strong>{fineAmount} EGP</strong>
+                    <strong>{fineAmount.toFixed(2)} EGP</strong>
                   </span>
 
                   <button
@@ -621,31 +670,37 @@ const BookDetails = () => {
           {/* Actions */}
           <div className="book-actions">
 
+            {/* Borrow button: only when globally available */}
             <button
               className="btn-borrow"
               onClick={handleBorrow}
-              disabled={borrowing || isBorrowed}
+              disabled={borrowing || !isBookAvailable}
             >
               <BookOpen size={18} />
 
-              {isBorrowed
+              {!isBookAvailable
                 ? t.borrowed
                 : borrowing
                 ? t.borrowing
                 : t.borrowBook}
             </button>
 
-            {isBorrowed && (
+            {/* Return button: only for the current borrower */}
+            {canReturnBook && (
               <button
                 className="btn-borrow"
                 onClick={handleReturnBook}
                 disabled={returning}
               >
                 <RotateCcw size={18} />
-                {t.returnBook}
+
+                {returning
+                  ? t.returning
+                  : t.returnBook}
               </button>
             )}
 
+            {/* Read PDF */}
             <button
               className="btn-read"
               onClick={handleReadOnline}
@@ -659,7 +714,7 @@ const BookDetails = () => {
         </div>
       </div>
 
-      {/* Custom Return Confirmation Modal */}
+      {/* Return Confirmation Modal */}
       {showReturnModal && (
         <div
           onClick={() => {
@@ -822,7 +877,10 @@ const BookDetails = () => {
                 }}
               >
                 <RotateCcw size={17} />
-                {returning ? t.returning : t.yesReturn}
+
+                {returning
+                  ? t.returning
+                  : t.yesReturn}
               </button>
             </div>
           </div>
