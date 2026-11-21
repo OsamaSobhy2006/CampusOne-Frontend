@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router';
+import { NavLink, useNavigate } from 'react-router';
 import {
   Home,
   Megaphone,
@@ -14,6 +14,7 @@ import {
   MessageSquare,
   Sparkles,
   Settings,
+  LogOut,
 } from 'lucide-react';
 import './Sidebar.css';
 
@@ -86,6 +87,7 @@ const navigationItems = [
 ];
 
 function Sidebar({ language }) {
+  const navigate = useNavigate();
   const isArabic = language === 'ar';
 
   const arabicNames = {
@@ -95,7 +97,7 @@ function Sidebar({ language }) {
     Clubs: 'النوادي',
     'Study Groups': 'مجموعات الدراسة',
     Library: 'المكتبة',
-    'Marketplace': ' المبيعات',
+    Marketplace: ' المبيعات',
     'Lost & Found': 'المفقودات والموجودات',
     'University Services': 'خدمات الجامعة',
     'Campus Map': 'خريطة الحرم',
@@ -103,6 +105,16 @@ function Sidebar({ language }) {
     Chat: 'المحادثات',
     'AI Assistant': 'المساعد الذكي',
     Settings: 'الإعدادات',
+    Logout: 'تسجيل الخروج',
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('accessToken');
+    localStorage.removeItem('refreshToken');
+    localStorage.removeItem('user');
+    localStorage.removeItem('userName');
+    sessionStorage.clear();
+    navigate('/login', { replace: true });
   };
 
   return (
@@ -176,9 +188,25 @@ function Sidebar({ language }) {
           />
 
           <span className="sidebar-link-text">
-            {isArabic ? 'الإعدادات' : 'Settings'}
+            {isArabic ? arabicNames.Settings : 'Settings'}
           </span>
         </NavLink>
+
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="sidebar-link sidebar-logout-btn"
+        >
+          <LogOut
+            className="sidebar-icon"
+            size={20}
+            strokeWidth={1.8}
+          />
+
+          <span className="sidebar-link-text">
+            {isArabic ? arabicNames.Logout : 'Logout'}
+          </span>
+        </button>
       </div>
     </aside>
   );
