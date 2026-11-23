@@ -306,8 +306,7 @@ const BookDetails = () => {
       setBorrowing(true);
       setMessage(null);
 
-      const response = await authenticatedFetch(
-        `/Borrow/request/${id}`,
+
       const response = await authenticatedFetch(
         `/Borrow/request/${id}`,
         {
@@ -354,8 +353,7 @@ const BookDetails = () => {
       setReturning(true);
       setMessage(null);
 
-      const response = await authenticatedFetch(
-        `/Borrow/return/${borrowStatus.id}`,
+
       const response = await authenticatedFetch(
         `/Borrow/return/${borrowStatus.id}`,
         {
@@ -403,8 +401,7 @@ const BookDetails = () => {
       setPayingFine(true);
       setMessage(null);
 
-      const response = await authenticatedFetch(
-        `/Borrow/create-checkout-session/${borrowStatus.id}`,
+
       const response = await authenticatedFetch(
         `/Borrow/create-checkout-session/${borrowStatus.id}`,
         {
