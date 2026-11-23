@@ -1,4 +1,3 @@
-
 import { Routes, Route, Navigate } from 'react-router';
 
 import Welcome from './components/Welcome/Welcome';
@@ -7,6 +6,7 @@ import ForgotPassword from './components/ForgetPassword/ForgetPassword';
 import Dashboard from './components/Dashboard/DashboardLayout';
 import ProtectedRoute from './components/ProtectedRoute';
 import PublicRoute from './components/PublicRoute';
+import RoleRoute from './components/RoleRoute';
 
 import Home from './pages/Home/Home';
 import Announcements from './pages/Announcements/Announcements';
@@ -26,6 +26,7 @@ import Emergency from './pages/Emergency/Emergency';
 import Chat from './pages/Chat/Chat';
 import AIAssistant from './pages/AIAssistant/AIAssistant';
 import Settings from './pages/Settings/Settings';
+import EmergencyDashboard from './pages/Emergency/EmergencyDashboard';
 
 function App() {
   return (
@@ -42,10 +43,7 @@ function App() {
           <Route path="/home" element={<Home />} />
           <Route path="/announcements" element={<Announcements />} />
           <Route path="/events" element={<Events />} />
-          <Route path="/clubs" element={<Clubs />} />
-          <Route path="/study-groups" element={<StudyGroups />} />
 
-          {/* Library Routes */}
           <Route path="/library" element={<Library />} />
           <Route path="/library/catalog" element={<Library />} />
           <Route path="/library/e-resources" element={<Library />} />
@@ -53,8 +51,6 @@ function App() {
           <Route path="/library/study-resources" element={<Library />} />
           <Route path="/library/book/:id" element={<BookDetails />} />
 
-          <Route path="/sales" element={<Sales />} />
-          <Route path="/lost-found" element={<LostFound />} />
           <Route path="/university-services" element={<UniversityServices />} />
           <Route path="/campus-map" element={<CampusMap />} />
           <Route path="/emergency" element={<Emergency />} />
@@ -66,6 +62,20 @@ function App() {
             element={<Navigate to="/settings/profile" replace />}
           />
           <Route path="/settings/:section" element={<Settings />} />
+
+          <Route element={<RoleRoute allowedRoles={['Student', 'Admin']} />}>
+            <Route path="/clubs" element={<Clubs />} />
+            <Route path="/study-groups" element={<StudyGroups />} />
+            <Route path="/sales" element={<Sales />} />
+            <Route path="/lost-found" element={<LostFound />} />
+          </Route>
+
+          <Route element={<RoleRoute allowedRoles={['Admin', 'Staff']} />}>
+            <Route
+              path="/emergency/dashboard"
+              element={<EmergencyDashboard />}
+            />
+          </Route>
         </Route>
       </Route>
     </Routes>

@@ -11,12 +11,14 @@ import {
   University,
   Map,
   ShieldCheck,
+  ShieldAlert,
   MessageSquare,
   Sparkles,
   Settings,
   LogOut,
 } from 'lucide-react';
 import './Sidebar.css';
+import { hasAnyRole } from '../../../utils/authRoles';
 
 const navigationItems = [
   {
@@ -38,11 +40,13 @@ const navigationItems = [
     name: 'Clubs',
     path: '/clubs',
     icon: UsersRound,
+    roles: ['Student', 'Admin'],
   },
   {
     name: 'Study Groups',
     path: '/study-groups',
     icon: UserRoundPlus,
+    roles: ['Student', 'Admin'],
   },
   {
     name: 'Library',
@@ -53,11 +57,13 @@ const navigationItems = [
     name: 'Marketplace',
     path: '/sales',
     icon: ShoppingCart,
+    roles: ['Student', 'Admin'],
   },
   {
     name: 'Lost & Found',
     path: '/lost-found',
     icon: Search,
+    roles: ['Student', 'Admin'],
   },
   {
     name: 'University Services',
@@ -73,6 +79,12 @@ const navigationItems = [
     name: 'Emergency / SOS',
     path: '/emergency',
     icon: ShieldCheck,
+  },
+  {
+    name: 'Emergency Dashboard',
+    path: '/emergency/dashboard',
+    icon: ShieldAlert,
+    roles: ['Admin', 'Staff'],
   },
   {
     name: 'Chat',
@@ -97,16 +109,21 @@ function Sidebar({ language }) {
     Clubs: 'النوادي',
     'Study Groups': 'مجموعات الدراسة',
     Library: 'المكتبة',
-    Marketplace: ' المبيعات',
+    Marketplace: 'المبيعات',
     'Lost & Found': 'المفقودات والموجودات',
     'University Services': 'خدمات الجامعة',
     'Campus Map': 'خريطة الحرم',
     'Emergency / SOS': 'الطوارئ / SOS',
+    'Emergency Dashboard': 'لوحة عمليات الطوارئ',
     Chat: 'المحادثات',
     'AI Assistant': 'المساعد الذكي',
     Settings: 'الإعدادات',
     Logout: 'تسجيل الخروج',
   };
+
+  const visibleItems = navigationItems.filter((item) =>
+    hasAnyRole(item.roles)
+  );
 
   const handleLogout = () => {
     localStorage.removeItem('accessToken');
@@ -121,10 +138,7 @@ function Sidebar({ language }) {
     <aside className="sidebar">
       <div className="sidebar-brand">
         <div className="sidebar-brand-icon">
-          <BookOpen
-            size={29}
-            strokeWidth={1.8}
-          />
+          <BookOpen size={29} strokeWidth={1.8} />
         </div>
 
         <div className="sidebar-brand-info">
@@ -149,22 +163,19 @@ function Sidebar({ language }) {
       </div>
 
       <nav className="sidebar-navigation">
-        {navigationItems.map((item) => {
+        {visibleItems.map((item) => {
           const Icon = item.icon;
 
           return (
             <NavLink
               key={item.path}
               to={item.path}
+              end={item.path === '/emergency'}
               className={({ isActive }) =>
                 `sidebar-link ${isActive ? 'active' : ''}`
               }
             >
-              <Icon
-                className="sidebar-icon"
-                size={20}
-                strokeWidth={1.8}
-              />
+              <Icon className="sidebar-icon" size={20} strokeWidth={1.8} />
 
               <span className="sidebar-link-text">
                 {isArabic ? arabicNames[item.name] : item.name}
@@ -181,11 +192,7 @@ function Sidebar({ language }) {
             `sidebar-link ${isActive ? 'active' : ''}`
           }
         >
-          <Settings
-            className="sidebar-icon"
-            size={20}
-            strokeWidth={1.8}
-          />
+          <Settings className="sidebar-icon" size={20} strokeWidth={1.8} />
 
           <span className="sidebar-link-text">
             {isArabic ? arabicNames.Settings : 'Settings'}
@@ -197,11 +204,7 @@ function Sidebar({ language }) {
           onClick={handleLogout}
           className="sidebar-link sidebar-logout-btn"
         >
-          <LogOut
-            className="sidebar-icon"
-            size={20}
-            strokeWidth={1.8}
-          />
+          <LogOut className="sidebar-icon" size={20} strokeWidth={1.8} />
 
           <span className="sidebar-link-text">
             {isArabic ? arabicNames.Logout : 'Logout'}
