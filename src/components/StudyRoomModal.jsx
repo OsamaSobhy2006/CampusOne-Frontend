@@ -134,6 +134,7 @@ const StudyRoomModal = ({ roomInfo, onClose }) => {
   const connectionRef = useRef(null);
   const peersRef = useRef(new Map());
   const peerNamesRef = useRef(new Map());
+  const pendingCandidatesRef = useRef(new Map());
   const localStreamRef = useRef(null);
   const screenStreamRef = useRef(null);
 
@@ -173,7 +174,22 @@ const StudyRoomModal = ({ roomInfo, onClose }) => {
       peersRef.current.delete(peerId);
     }
     peerNamesRef.current.delete(peerId);
+    pendingCandidatesRef.current.delete(peerId);
     setRemoteStreams((prev) => prev.filter((item) => item.id !== peerId));
+  }, []);
+
+  const flushPendingCandidates = useCallback(async (peerId, pc) => {
+    const queue = pendingCandidatesRef.current.get(peerId);
+    if (!queue || queue.length === 0) return;
+
+    for (const candidate of queue) {
+      try {
+        await pc.addIceCandidate(new RTCIceCandidate(candidate));
+      } catch (err) {
+        console.error('Failed to add buffered ICE candidate:', err);
+      }
+    }
+    pendingCandidatesRef.current.delete(peerId);
   }, []);
 
   const createPeerConnection = useCallback(
@@ -198,14 +214,24 @@ const StudyRoomModal = ({ roomInfo, onClose }) => {
         activeStream.getTracks().forEach((track) => {
           pc.addTrack(track, activeStream);
         });
+      } else {
+        pc.addTransceiver('video', { direction: 'sendrecv' });
+        pc.addTransceiver('audio', { direction: 'sendrecv' });
       }
 
+      const inboundStream = new MediaStream();
       pc.ontrack = (event) => {
-        const [stream] = event.streams;
-        if (stream) {
+        if (event.streams && event.streams[0]) {
           upsertRemoteStream(
             targetConnectionId,
-            stream,
+            event.streams[0],
+            peerNamesRef.current.get(targetConnectionId)
+          );
+        } else if (event.track) {
+          inboundStream.addTrack(event.track);
+          upsertRemoteStream(
+            targetConnectionId,
+            inboundStream,
             peerNamesRef.current.get(targetConnectionId)
           );
         }
@@ -242,10 +268,19 @@ const StudyRoomModal = ({ roomInfo, onClose }) => {
 
   const replaceOutgoingVideoTrack = useCallback(
     async (newVideoTrack) => {
-      for (const pc of peersRef.current.values()) {
+      const connection = connectionRef.current;
+      for (const [peerId, pc] of peersRef.current.entries()) {
         const sender = pc.getSenders().find((s) => s.track && s.track.kind === 'video');
         if (sender && newVideoTrack) {
           await sender.replaceTrack(newVideoTrack);
+        } else if (newVideoTrack) {
+          const streamToUse = screenStreamRef.current || localStreamRef.current || new MediaStream([newVideoTrack]);
+          pc.addTrack(newVideoTrack, streamToUse);
+          if (connection?.state === 'Connected') {
+            const offer = await pc.createOffer();
+            await pc.setLocalDescription(offer);
+            await sendWebRtcOffer(connection, peerId, offer);
+          }
         }
       }
       syncLocalPreview();
@@ -321,6 +356,7 @@ const StudyRoomModal = ({ roomInfo, onClose }) => {
       }
       peersRef.current.clear();
       peerNamesRef.current.clear();
+      pendingCandidatesRef.current.clear();
 
       if (connectionRef.current) {
         if (connectionRef.current.state === 'Connected' && roomInfo?.roomCode) {
@@ -365,8 +401,22 @@ const StudyRoomModal = ({ roomInfo, onClose }) => {
           localVideoRef.current.srcObject = mediaStream;
         }
       } catch (mediaErr) {
-        console.warn('Media device error:', mediaErr);
-        mediaError = 'Mic/Camera unavailable or permission denied';
+        try {
+          const audioOnlyStream = await navigator.mediaDevices.getUserMedia({
+            video: false,
+            audio: true,
+          });
+          audioOnlyStream.getAudioTracks().forEach((track) => {
+            track.enabled = false;
+          });
+          if (!cancelled) {
+            localStreamRef.current = audioOnlyStream;
+            mediaError = 'Camera busy/unavailable, audio ready';
+          }
+        } catch {
+          console.warn('Media device error:', mediaErr);
+          mediaError = 'Mic/Camera unavailable or permission denied';
+        }
       }
 
       if (cancelled) return;
@@ -404,6 +454,7 @@ const StudyRoomModal = ({ roomInfo, onClose }) => {
 
           const pc = createPeerConnection(senderId, connection, senderName);
           await pc.setRemoteDescription(new RTCSessionDescription(remoteOffer));
+          await flushPendingCandidates(senderId, pc);
           const answer = await pc.createAnswer();
           await pc.setLocalDescription(answer);
           await sendWebRtcAnswer(connection, senderId, answer);
@@ -417,6 +468,7 @@ const StudyRoomModal = ({ roomInfo, onClose }) => {
           const pc = peersRef.current.get(senderId);
           if (pc) {
             await pc.setRemoteDescription(new RTCSessionDescription(remoteAnswer));
+            await flushPendingCandidates(senderId, pc);
           }
         });
 
@@ -426,8 +478,12 @@ const StudyRoomModal = ({ roomInfo, onClose }) => {
           if (!senderId || !ice) return;
 
           const pc = peersRef.current.get(senderId);
-          if (pc) {
+          if (pc && pc.remoteDescription) {
             await pc.addIceCandidate(new RTCIceCandidate(ice));
+          } else {
+            const list = pendingCandidatesRef.current.get(senderId) || [];
+            list.push(ice);
+            pendingCandidatesRef.current.set(senderId, list);
           }
         });
 
@@ -461,7 +517,7 @@ const StudyRoomModal = ({ roomInfo, onClose }) => {
     return () => {
       cancelled = true;
     };
-  }, [createPeerConnection, removeRemotePeer, roomInfo?.roomCode]);
+  }, [createPeerConnection, flushPendingCandidates, removeRemotePeer, roomInfo?.roomCode]);
 
   if (!roomInfo) return null;
 
