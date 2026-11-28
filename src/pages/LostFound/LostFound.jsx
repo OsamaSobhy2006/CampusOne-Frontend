@@ -239,25 +239,36 @@ const detectLanguage = () => {
   return stored.startsWith("ar") ? "ar" : "en";
 };
 
-const getCurrentUserId = () => {
+const getCurrentAuthInfo = () => {
   try {
     const token =
       localStorage.getItem("token") ||
       localStorage.getItem("accessToken") ||
       localStorage.getItem("authToken") ||
       "";
-    if (!token || !token.includes(".")) return "";
+    if (!token || !token.includes("."))
+      return { userId: "", isModerator: false };
     const payload = JSON.parse(atob(token.split(".")[1]));
-    return (
+    const userId =
       payload[
         "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"
       ] ||
       payload.sub ||
       payload.nameid ||
-      ""
-    );
+      "";
+    const rawRoles =
+      payload["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"] ??
+      payload.role ??
+      payload.roles ??
+      [];
+    const rolesList = Array.isArray(rawRoles) ? rawRoles : [rawRoles];
+    const isModerator = rolesList.some((r) => {
+      const normalized = String(r).toLowerCase();
+      return normalized === "admin" || normalized === "staff";
+    });
+    return { userId, isModerator };
   } catch {
-    return "";
+    return { userId: "", isModerator: false };
   }
 };
 
@@ -403,9 +414,18 @@ function SearchPanel({
   );
 }
 
-function ItemCard({ item, t, lang, currentUserId, onDetails, onDelete }) {
+function ItemCard({
+  item,
+  t,
+  lang,
+  currentUserId,
+  isModerator,
+  onDetails,
+  onDelete,
+}) {
   const imgSrc = item.image ? resolveImageUrl(item.image) : "";
-  const isOwner = Boolean(currentUserId && item.reporterUserId === currentUserId);
+  const canDelete =
+    isModerator || Boolean(currentUserId && item.reporterUserId === currentUserId);
   const statusText = t.statusLabels[item.status] || item.status;
 
   return (
@@ -440,7 +460,7 @@ function ItemCard({ item, t, lang, currentUserId, onDetails, onDelete }) {
             >
               {statusText}
             </span>
-            {isOwner && (
+            {canDelete && (
               <button
                 type="button"
                 className="lf-item__menu lf-item__menu--danger"
@@ -481,6 +501,7 @@ function ItemsColumn({
   t,
   lang,
   currentUserId,
+  isModerator,
   loading,
   onViewAll,
   onDetails,
@@ -513,6 +534,7 @@ function ItemsColumn({
               t={t}
               lang={lang}
               currentUserId={currentUserId}
+              isModerator={isModerator}
               onDetails={onDetails}
               onDelete={onDelete}
             />
@@ -653,7 +675,10 @@ function filterAndSort(list, appliedQuery, sort) {
 export default function LostFound() {
   const [lang, setLang] = useState(detectLanguage);
   const t = COPY[lang];
-  const currentUserId = useMemo(() => getCurrentUserId(), []);
+  const { userId: currentUserId, isModerator } = useMemo(
+    () => getCurrentAuthInfo(),
+    []
+  );
   const matchesBannerRef = useRef(null);
 
   useEffect(() => {
@@ -929,7 +954,8 @@ export default function LostFound() {
   const canResolveSelected =
     Boolean(selectedItem) &&
     selectedItem.status !== "Resolved" &&
-    Boolean(currentUserId && selectedItem.reporterUserId === currentUserId);
+    (isModerator ||
+      Boolean(currentUserId && selectedItem.reporterUserId === currentUserId));
 
   return (
     <div className="lf-root" dir={dir} lang={lang}>
@@ -1033,6 +1059,7 @@ export default function LostFound() {
                 t={t}
                 lang={lang}
                 currentUserId={currentUserId}
+                isModerator={isModerator}
                 loading={loadingReports}
                 onDetails={handleDetails}
                 onDelete={handleDeleteItem}
@@ -1050,6 +1077,7 @@ export default function LostFound() {
                   t={t}
                   lang={lang}
                   currentUserId={currentUserId}
+                  isModerator={isModerator}
                   loading={loadingReports}
                   onViewAll={() => setTab("lost")}
                   onDetails={handleDetails}
@@ -1064,6 +1092,7 @@ export default function LostFound() {
                   t={t}
                   lang={lang}
                   currentUserId={currentUserId}
+                  isModerator={isModerator}
                   loading={loadingReports}
                   onViewAll={() => setTab("found")}
                   onDetails={handleDetails}
