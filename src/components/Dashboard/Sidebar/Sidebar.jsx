@@ -12,6 +12,7 @@ import {
   Map,
   ShieldCheck,
   ShieldAlert,
+  Shield,
   MessageSquare,
   Sparkles,
   Settings,
@@ -46,7 +47,7 @@ const navigationItems = [
     name: 'Study Groups',
     path: '/study-groups',
     icon: UserRoundPlus,
-    roles: ['Student', 'Admin'],
+    roles: ['Student', 'Professor', 'Admin'],
   },
   {
     name: 'Library',
@@ -63,7 +64,7 @@ const navigationItems = [
     name: 'Lost & Found',
     path: '/lost-found',
     icon: Search,
-    roles: ['Student', 'Admin'],
+    roles: ['Student', 'Professor', 'Staff', 'Admin'],
   },
   {
     name: 'University Services',
@@ -85,6 +86,12 @@ const navigationItems = [
     path: '/emergency/dashboard',
     icon: ShieldAlert,
     roles: ['Admin', 'Staff'],
+  },
+  {
+    name: 'Admin Dashboard',
+    path: '/admin',
+    icon: Shield,
+    roles: ['Admin'],
   },
   {
     name: 'Chat',
@@ -115,6 +122,7 @@ function Sidebar({ language }) {
     'Campus Map': 'خريطة الحرم',
     'Emergency / SOS': 'الطوارئ / SOS',
     'Emergency Dashboard': 'لوحة عمليات الطوارئ',
+    'Admin Dashboard': 'لوحة تحكم الإدارة',
     Chat: 'المحادثات',
     'AI Assistant': 'المساعد الذكي',
     Settings: 'الإعدادات',
