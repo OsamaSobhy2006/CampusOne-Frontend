@@ -32,6 +32,7 @@ import Chat from './pages/Chat/Chat';
 import AIAssistant from './pages/AIAssistant/AIAssistant';
 import Settings from './pages/Settings/Settings';
 import EmergencyDashboard from './pages/Emergency/EmergencyDashboard';
+import AdminDashboard from './pages/Admin/AdminDashboard';
 
 function App() {
   return (
@@ -105,8 +106,24 @@ function App() {
           {/* Student and Admin Routes */}
           <Route element={<RoleRoute allowedRoles={['Student', 'Admin']} />}>
             <Route path="/clubs" element={<Clubs />} />
-            <Route path="/study-groups" element={<StudyGroups />} />
             <Route path="/sales" element={<Sales />} />
+          </Route>
+
+          <Route
+            element={
+              <RoleRoute allowedRoles={['Student', 'Professor', 'Admin']} />
+            }
+          >
+            <Route path="/study-groups" element={<StudyGroups />} />
+          </Route>
+
+          <Route
+            element={
+              <RoleRoute
+                allowedRoles={['Student', 'Professor', 'Staff', 'Admin']}
+              />
+            }
+          >
             <Route path="/lost-found" element={<LostFound />} />
           </Route>
 
@@ -118,6 +135,10 @@ function App() {
             />
           </Route>
 
+          {/* Admin Dashboard */}
+          <Route element={<RoleRoute allowedRoles={['Admin']} />}>
+            <Route path="/admin" element={<AdminDashboard />} />
+          </Route>
         </Route>
       </Route>
     </Routes>
