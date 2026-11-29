@@ -1,3 +1,4 @@
+
 import { Routes, Route, Navigate } from 'react-router';
 
 import Welcome from './components/Welcome/Welcome';
@@ -21,6 +22,10 @@ import BorrowedBooks from './pages/Library/BorrowedBooks';
 import Sales from './pages/Sales/Sales';
 import LostFound from './pages/LostFound/LostFound';
 import UniversityServices from './pages/UniversityServices/UniversityServices';
+import UniversityServiceDetails from './pages/UniversityServices/UniversityServiceDetails';
+import AdminServiceRequests from './pages/UniversityServices/AdminServiceRequests';
+import MyServiceRequests from './pages/UniversityServices/MyServiceRequests';
+
 import CampusMap from './pages/CampusMap/CampusMap';
 import Emergency from './pages/Emergency/Emergency';
 import Chat from './pages/Chat/Chat';
@@ -31,6 +36,7 @@ import EmergencyDashboard from './pages/Emergency/EmergencyDashboard';
 function App() {
   return (
     <Routes>
+      {/* Public Routes */}
       <Route element={<PublicRoute />}>
         <Route path="/" element={<Welcome />} />
         <Route path="/welcome" element={<Welcome />} />
@@ -38,12 +44,38 @@ function App() {
         <Route path="/forget-password" element={<ForgotPassword />} />
       </Route>
 
+      {/* Protected Routes */}
       <Route element={<ProtectedRoute />}>
         <Route element={<Dashboard />}>
+
+          {/* University Services Details */}
+          <Route
+            path="/university-services/:id"
+            element={<UniversityServiceDetails />}
+          />
+
+          {/* Admin Service Requests */}
+          <Route element={<RoleRoute allowedRoles={['Admin']} />}>
+            <Route
+              path="/university-services/requests"
+              element={<AdminServiceRequests />}
+            />
+          </Route>
+
+          {/* Student Service Requests */}
+          <Route element={<RoleRoute allowedRoles={['Student']} />}>
+            <Route
+              path="/university-services/my-requests"
+              element={<MyServiceRequests />}
+            />
+          </Route>
+
+          {/* Main Pages */}
           <Route path="/home" element={<Home />} />
           <Route path="/announcements" element={<Announcements />} />
           <Route path="/events" element={<Events />} />
 
+          {/* Library */}
           <Route path="/library" element={<Library />} />
           <Route path="/library/catalog" element={<Library />} />
           <Route path="/library/e-resources" element={<Library />} />
@@ -51,18 +83,26 @@ function App() {
           <Route path="/library/study-resources" element={<Library />} />
           <Route path="/library/book/:id" element={<BookDetails />} />
 
-          <Route path="/university-services" element={<UniversityServices />} />
+          {/* University Services */}
+          <Route
+            path="/university-services"
+            element={<UniversityServices />}
+          />
+
+          {/* Other Pages */}
           <Route path="/campus-map" element={<CampusMap />} />
           <Route path="/emergency" element={<Emergency />} />
           <Route path="/chat" element={<Chat />} />
           <Route path="/ai-assistant" element={<AIAssistant />} />
 
+          {/* Settings */}
           <Route
             path="/settings"
             element={<Navigate to="/settings/profile" replace />}
           />
           <Route path="/settings/:section" element={<Settings />} />
 
+          {/* Student and Admin Routes */}
           <Route element={<RoleRoute allowedRoles={['Student', 'Admin']} />}>
             <Route path="/clubs" element={<Clubs />} />
             <Route path="/study-groups" element={<StudyGroups />} />
@@ -70,12 +110,14 @@ function App() {
             <Route path="/lost-found" element={<LostFound />} />
           </Route>
 
+          {/* Admin and Staff Routes */}
           <Route element={<RoleRoute allowedRoles={['Admin', 'Staff']} />}>
             <Route
               path="/emergency/dashboard"
               element={<EmergencyDashboard />}
             />
           </Route>
+
         </Route>
       </Route>
     </Routes>

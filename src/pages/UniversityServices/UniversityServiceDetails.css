@@ -1,0 +1,247 @@
+.service-details-page {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 32px 24px;
+}
+
+.service-details-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  margin-bottom: 28px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  color: #374151;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.service-details-back:hover {
+  background: #f8fafc;
+  border-color: #9ca3af;
+}
+
+.service-details-card {
+  padding: 36px;
+  border: 1px solid #e8eaf0;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04);
+}
+
+.service-details-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  margin-bottom: 22px;
+  border-radius: 16px;
+  background: #f0eefc;
+  color: #7665bd;
+}
+
+.service-details-category {
+  margin-bottom: 10px;
+  color: #7665bd;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.service-details-card h1 {
+  margin: 0 0 16px;
+  color: #202536;
+  font-size: 30px;
+  font-weight: 750;
+}
+
+.service-details-description {
+  color: #687084;
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+.service-details-instructions {
+  margin-top: 30px;
+  padding: 22px;
+  border-radius: 12px;
+  background: #f8f7fc;
+}
+
+.service-details-instructions h2 {
+  margin: 0 0 10px;
+  color: #292d3d;
+  font-size: 18px;
+}
+
+.service-details-instructions p {
+  margin: 0;
+  color: #687084;
+  line-height: 1.8;
+}
+
+.service-details-message {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 40px;
+  color: #687084;
+}
+
+.service-details-loader {
+  animation: service-details-spin 1s linear infinite;
+}
+
+.service-details-error {
+  padding: 18px;
+  border-radius: 10px;
+  background: #fff1f1;
+  color: #c62828;
+}
+
+@keyframes service-details-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 600px) {
+  .service-details-page {
+    padding: 20px 14px;
+  }
+
+  .service-details-card {
+    padding: 24px 18px;
+  }
+
+  .service-details-card h1 {
+    font-size: 24px;
+  }
+}
+
+.service-request-card {
+  margin-top: 28px;
+  padding: 32px;
+  border: 1px solid #e8eaf0;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04);
+}
+
+.service-request-heading {
+  margin-bottom: 26px;
+}
+
+.service-request-heading h2 {
+  margin: 0 0 8px;
+  color: #202536;
+  font-size: 24px;
+}
+
+.service-request-heading p {
+  margin: 0;
+  color: #687084;
+}
+
+.service-request-field {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-bottom: 22px;
+}
+
+.service-request-field label {
+  color: #292d3d;
+  font-weight: 650;
+}
+
+.service-request-field input,
+.service-request-field textarea,
+.service-request-field select {
+  width: 100%;
+  padding: 13px 15px;
+  border: 1px solid #dfe2eb;
+  border-radius: 10px;
+  outline: none;
+  background: #fff;
+  color: #292d3d;
+  font: inherit;
+  transition: border-color 0.2s ease;
+}
+
+.service-request-field input:focus,
+.service-request-field textarea:focus,
+.service-request-field select:focus {
+  border-color: #7665bd;
+}
+
+.service-request-field textarea {
+  resize: vertical;
+  min-height: 120px;
+}
+
+.service-request-field small {
+  color: #9298a8;
+  text-align: right;
+}
+
+.service-request-submit,
+.service-request-success button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 13px 22px;
+  border: none;
+  border-radius: 10px;
+  background: #7665bd;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.service-request-submit:hover,
+.service-request-success button:hover {
+  background: #6251a8;
+}
+
+.service-request-submit:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.service-request-success {
+  padding: 28px 15px;
+  text-align: center;
+  color: #687084;
+}
+
+.service-request-success svg {
+  color: #269b68;
+}
+
+.service-request-success h3 {
+  color: #202536;
+  font-size: 21px;
+}
+
+.service-request-number {
+  margin: 18px 0;
+}
+
+.service-request-number strong {
+  color: #7665bd;
+}
+
+@media (max-width: 600px) {
+  .service-request-card {
+    padding: 24px 18px;
+  }
+}

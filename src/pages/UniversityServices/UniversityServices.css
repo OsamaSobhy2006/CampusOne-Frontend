@@ -257,3 +257,36 @@
     transition: none !important;
   }
 }
+
+.us-admin-requests-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-left: auto;
+  padding: 11px 16px;
+  border: none;
+  border-radius: 10px;
+  background: #5267d9;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.us-admin-requests-btn:hover {
+  background: #4054c4;
+  transform: translateY(-2px);
+}
+
+@media (max-width: 600px) {
+  .us-header__row {
+    flex-wrap: wrap;
+  }
+
+  .us-admin-requests-btn {
+    width: 100%;
+    margin-left: 0;
+  }
+}

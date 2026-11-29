@@ -1,4 +1,6 @@
-import { useState } from "react";
+
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router";
 import {
   Landmark,
   ArrowRight,
@@ -14,140 +16,80 @@ import {
   Globe,
   MessageSquare,
   Phone,
+  ClipboardList,
 } from "lucide-react";
+
 import "./UniversityServices.css";
+import HERO_IMAGE from "../../assets/image-7.png";
 
-const HERO_IMAGE =
-  "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1600&q=80";
+import {
+  getServiceCategories,
+  getServicesByCategory,
+} from "../../services/universityServicesService";
 
-const tabs = [
-  "All Services",
-  "Academic",
-  "Administrative",
-  "Financial",
-  "Forms & Requests",
-  "Support",
+import { hasAnyRole } from "../../utils/authRoles";
+
+const iconMap = [
+  { keyword: "academic", icon: BookOpen, tone: "pink" },
+  { keyword: "document", icon: Box, tone: "yellow" },
+  { keyword: "financial", icon: ShoppingCart, tone: "green" },
+  { keyword: "registration", icon: Calendar, tone: "purple" },
+  { keyword: "forms", icon: Pencil, tone: "blue" },
+  { keyword: "student affairs", icon: User, tone: "pink" },
+  { keyword: "transportation", icon: Map, tone: "yellow" },
+  { keyword: "health", icon: Heart, tone: "green" },
+  { keyword: "housing", icon: Home, tone: "purple" },
+  { keyword: "technical", icon: Globe, tone: "blue" },
+  { keyword: "faq", icon: MessageSquare, tone: "pink" },
+  { keyword: "contact", icon: Phone, tone: "yellow" },
 ];
 
-const services = [
-  {
-    id: "academic",
-    title: "Academic Services",
-    description:
-      "Registration, course information, grades and academic records.",
-    icon: BookOpen,
-    tone: "pink",
-    category: "Academic",
-    to: "/services/academic",
-  },
-  {
-    id: "documents",
-    title: "Request Documents",
-    description: "Get official documents, certificates and transcripts.",
-    icon: Box,
-    tone: "yellow",
-    category: "Forms & Requests",
-    to: "/services/documents",
-  },
-  {
-    id: "financial",
-    title: "Financial Services",
-    description: "Tuition fees, payment methods and financial inquiries.",
-    icon: ShoppingCart,
-    tone: "green",
-    category: "Financial",
-    to: "/services/financial",
-  },
-  {
-    id: "registration",
-    title: "Registration & Add/Drop",
-    description: "Manage course registration, add or drop courses.",
-    icon: Calendar,
-    tone: "purple",
-    category: "Academic",
-    to: "/services/registration",
-  },
-  {
-    id: "forms",
-    title: "Forms & Applications",
-    description: "Submit forms and applications for services.",
-    icon: Pencil,
-    tone: "blue",
-    category: "Forms & Requests",
-    to: "/services/forms",
-  },
-  {
-    id: "student-affairs",
-    title: "Student Affairs",
-    description: "ID cards, attendance and student related services.",
-    icon: User,
-    tone: "pink",
-    category: "Administrative",
-    to: "/services/student-affairs",
-  },
-  {
-    id: "transportation",
-    title: "Transportation",
-    description: "University buses, transportation schedules and routes.",
-    icon: Map,
-    tone: "yellow",
-    category: "Support",
-    to: "/services/transportation",
-  },
-  {
-    id: "health",
-    title: "Health Services",
-    description: "Medical care, clinic information and health insurance.",
-    icon: Heart,
-    tone: "green",
-    category: "Support",
-    to: "/services/health",
-  },
-  {
-    id: "housing",
-    title: "Housing & Accommodation",
-    description: "Dormitories, rooms and housing information.",
-    icon: Home,
-    tone: "purple",
-    category: "Administrative",
-    to: "/services/housing",
-  },
-  {
-    id: "tech-support",
-    title: "Technical Support",
-    description: "IT support, systems, transportation and technical help.",
-    icon: Globe,
-    tone: "blue",
-    category: "Support",
-    to: "/services/tech-support",
-  },
-  {
-    id: "faqs",
-    title: "FAQs",
-    description: "Find answers to frequently asked questions.",
-    icon: MessageSquare,
-    tone: "pink",
-    category: "Support",
-    to: "/services/faqs",
-  },
-  {
-    id: "contact",
-    title: "Contact Us",
-    description: "Get in touch with the university support team.",
-    icon: Phone,
-    tone: "yellow",
-    category: "Support",
-    to: "/services/contact",
-  },
-];
+function getServiceStyle(service) {
+  const name = service.name.toLowerCase();
 
-function PageHeader() {
+  return (
+    iconMap.find((item) => name.includes(item.keyword)) || {
+      icon: BookOpen,
+      tone: "blue",
+    }
+  );
+}
+
+function PageHeader({
+  isAdmin,
+  isStudent,
+  onManageRequests,
+  onMyRequests,
+}) {
   return (
     <header className="us-header">
       <div className="us-header__row">
         <Landmark size={23} className="us-header__icon" />
         <h1 className="us-header__title">University Services</h1>
+
+        {isStudent && (
+          <button
+            type="button"
+            className="us-admin-requests-btn"
+            onClick={onMyRequests}
+          >
+            <ClipboardList size={17} />
+            My Service Requests
+          </button>
+        )}
+
+        {isAdmin && (
+          <button
+            type="button"
+            className="us-admin-requests-btn"
+            onClick={onManageRequests}
+          >
+            <ClipboardList size={17} />
+            Manage Service Requests
+          </button>
+        )}
       </div>
+
       <p className="us-header__sub">
         Access university services, manage your academic and administrative
         needs easily.
@@ -190,47 +132,137 @@ function FilterTabs({ items, active, onChange }) {
 }
 
 function ServiceCard({ service, onClick }) {
-  const Icon = service.icon;
+  const { icon: Icon, tone } = getServiceStyle(service);
+
   return (
-    <button type="button" className="us-card" onClick={() => onClick(service)}>
-      <span className={`us-card__icon us-card__icon--${service.tone}`}>
+    <button
+      type="button"
+      className="us-card"
+      onClick={() => onClick(service)}
+    >
+      <span className={`us-card__icon us-card__icon--${tone}`}>
         <Icon size={20} />
       </span>
+
       <span className="us-card__text">
-        <span className="us-card__title">{service.title}</span>
+        <span className="us-card__title">{service.name}</span>
         <span className="us-card__desc">{service.description}</span>
       </span>
+
       <ArrowRight size={17} className="us-card__arrow us-flip" />
     </button>
   );
 }
 
 export default function UniversityServices() {
-  const [activeTab, setActiveTab] = useState(tabs[0]);
+  const navigate = useNavigate();
 
-  const visible =
-    activeTab === tabs[0]
+  const isAdmin = hasAnyRole(["Admin"]);
+  const isStudent = hasAnyRole(["Student"]);
+
+  const [categories, setCategories] = useState([]);
+  const [services, setServices] = useState([]);
+  const [activeTab, setActiveTab] = useState("All Services");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadUniversityServices() {
+      try {
+        setLoading(true);
+        setError("");
+
+        const categoriesData = await getServiceCategories();
+
+        const servicesData = await Promise.all(
+          categoriesData.map((category) =>
+            getServicesByCategory(category.id)
+          )
+        );
+
+        if (cancelled) return;
+
+        setCategories(categoriesData);
+        setServices(servicesData.flat());
+      } catch (err) {
+        if (!cancelled) {
+          setError(err.message || "Failed to load university services.");
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadUniversityServices();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const tabs = [
+    "All Services",
+    ...categories.map((category) => category.name),
+  ];
+
+  const visibleServices =
+    activeTab === "All Services"
       ? services
-      : services.filter((s) => s.category === activeTab);
+      : services.filter((service) => service.categoryName === activeTab);
 
-  const handleService = (service) => console.log("Open service:", service.to);
+  const handleService = (service) => {
+    navigate(`/university-services/${service.id}`);
+  };
+
+  const handleManageRequests = () => {
+    navigate("/university-services/requests");
+  };
+
+  const handleMyRequests = () => {
+    navigate("/university-services/my-requests");
+  };
 
   return (
     <div className="us-root">
       <div className="us-page">
-        <PageHeader />
-        <Hero />
-        <FilterTabs items={tabs} active={activeTab} onChange={setActiveTab} />
+        <PageHeader
+          isAdmin={isAdmin}
+          isStudent={isStudent}
+          onManageRequests={handleManageRequests}
+          onMyRequests={handleMyRequests}
+        />
 
-        <div className="us-grid">
-          {visible.map((service) => (
-            <ServiceCard
-              key={service.id}
-              service={service}
-              onClick={handleService}
-            />
-          ))}
-        </div>
+        <Hero />
+
+        <FilterTabs
+          items={tabs}
+          active={activeTab}
+          onChange={setActiveTab}
+        />
+
+        {loading && <p>Loading university services...</p>}
+
+        {error && <p role="alert">{error}</p>}
+
+        {!loading && !error && (
+          <div className="us-grid">
+            {visibleServices.length > 0 ? (
+              visibleServices.map((service) => (
+                <ServiceCard
+                  key={service.id}
+                  service={service}
+                  onClick={handleService}
+                />
+              ))
+            ) : (
+              <p>No services available in this category.</p>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
