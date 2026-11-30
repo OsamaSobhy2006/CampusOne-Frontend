@@ -14,32 +14,122 @@ import {
 
 import "./MyServiceRequests.css";
 import { getMyServiceRequests } from "../../services/universityServicesService";
+import { useLanguage } from "../../context/LanguageContext";
 
-const statusMap = {
-  1: { label: "Pending", className: "pending" },
-  2: { label: "Under Review", className: "review" },
-  3: { label: "In Progress", className: "progress" },
-  4: { label: "Approved", className: "approved" },
-  5: { label: "Rejected", className: "rejected" },
-  6: { label: "Completed", className: "completed" },
-  7: { label: "Cancelled", className: "cancelled" },
+const translations = {
+  en: {
+    back: "Back to University Services",
+    eyebrow: "UNIVERSITY SERVICES",
+    title: "My Service Requests",
+    subtitle: "Track your requests and check the latest updates.",
+    refresh: "Refresh",
+    total: "Total Requests",
+    loading: "Loading your requests...",
+    error: "Failed to load your service requests.",
+    retry: "Try Again",
+    emptyTitle: "No Requests Yet",
+    emptyDescription: "You haven't submitted any university service requests.",
+    browse: "Browse Services",
+    priority: "Priority",
+    submitted: "Submitted",
+    updated: "Last Updated",
+    completed: "Completed",
+    adminNotes: "Admin Notes",
+    unknown: "Unknown",
+    statuses: {
+      1: "Pending",
+      2: "Under Review",
+      3: "In Progress",
+      4: "Approved",
+      5: "Rejected",
+      6: "Completed",
+      7: "Cancelled",
+    },
+    priorities: {
+      1: "Low",
+      2: "Normal",
+      3: "High",
+      4: "Urgent",
+    },
+  },
+  ar: {
+    back: "العودة إلى خدمات الجامعة",
+    eyebrow: "خدمات الجامعة",
+    title: "طلباتي",
+    subtitle: "تابع طلباتك واطّلع على آخر التحديثات.",
+    refresh: "تحديث",
+    total: "إجمالي الطلبات",
+    loading: "جاري تحميل طلباتك...",
+    error: "فشل تحميل طلبات الخدمات.",
+    retry: "إعادة المحاولة",
+    emptyTitle: "لا توجد طلبات حتى الآن",
+    emptyDescription: "لم تقم بإرسال أي طلبات للخدمات الجامعية.",
+    browse: "تصفح الخدمات",
+    priority: "الأولوية",
+    submitted: "تاريخ الإرسال",
+    updated: "آخر تحديث",
+    completed: "تاريخ الإكمال",
+    adminNotes: "ملاحظات الإدارة",
+    unknown: "غير معروف",
+    statuses: {
+      1: "قيد الانتظار",
+      2: "قيد المراجعة",
+      3: "جارٍ التنفيذ",
+      4: "تمت الموافقة",
+      5: "مرفوض",
+      6: "مكتمل",
+      7: "ملغي",
+    },
+    priorities: {
+      1: "منخفضة",
+      2: "عادية",
+      3: "عالية",
+      4: "عاجلة",
+    },
+  },
 };
 
-const priorityMap = {
-  1: "Low",
-  2: "Normal",
-  3: "High",
-  4: "Urgent",
+const serviceNameTranslations = {
+  "Academic Services": "الخدمات الأكاديمية",
+  "Registration & Add/Drop": "التسجيل وإضافة أو حذف المقررات",
+  "Health Services": "الخدمات الصحية",
+  "Housing & Accommodation": "الإسكان والإقامة",
+  "Student Affairs": "شؤون الطلاب",
+  "Transportation": "المواصلات",
+  "Financial Services": "الخدمات المالية",
+  "Forms & Applications": "النماذج والطلبات",
+  "Forms and Requests": "النماذج والطلبات",
+  "Request Documents": "طلب المستندات",
+  "Contact Us": "تواصل معنا",
+  "FAQs": "الأسئلة الشائعة",
+  "Frequently Asked Questions": "الأسئلة الشائعة",
+  "Technical Support": "الدعم الفني",
 };
 
-function formatDate(date) {
+const statusClassMap = {
+  1: "pending",
+  2: "review",
+  3: "progress",
+  4: "approved",
+  5: "rejected",
+  6: "completed",
+  7: "cancelled",
+};
+
+function translateServiceName(name, isArabic) {
+  if (!name || !isArabic) return name || "";
+
+  return serviceNameTranslations[name] || name;
+}
+
+function formatDate(date, language) {
   if (!date) return "—";
 
   const parsed = new Date(date);
 
   if (Number.isNaN(parsed.getTime())) return "—";
 
-  return parsed.toLocaleString("en-GB", {
+  return parsed.toLocaleString(language === "ar" ? "ar-EG" : "en-GB", {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -57,6 +147,10 @@ function StatusIcon({ status }) {
 
 export default function MyServiceRequests() {
   const navigate = useNavigate();
+  const { language } = useLanguage();
+
+  const isArabic = language === "ar";
+  const t = translations[isArabic ? "ar" : "en"];
 
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -75,37 +169,46 @@ export default function MyServiceRequests() {
 
       const data = await getMyServiceRequests();
       setRequests(Array.isArray(data) ? data : []);
-    } catch (err) {
-      setError(err.message || "Failed to load your service requests.");
+    } catch {
+      setError(t.error);
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [t.error]);
 
   useEffect(() => {
     loadRequests();
   }, [loadRequests]);
 
   return (
-    <main className="my-requests-page">
+    <main
+      className="my-requests-page"
+      dir={isArabic ? "rtl" : "ltr"}
+    >
       <div className="my-requests-container">
         <button
           type="button"
           className="my-requests-back"
           onClick={() => navigate("/university-services")}
         >
-          <ArrowLeft size={18} />
-          Back to University Services
+          <ArrowLeft
+            size={18}
+            style={{
+              transform: isArabic ? "rotate(180deg)" : "none",
+            }}
+          />
+          {t.back}
         </button>
 
         <header className="my-requests-header">
           <div>
             <span className="my-requests-eyebrow">
-              UNIVERSITY SERVICES
+              {t.eyebrow}
             </span>
-            <h1>My Service Requests</h1>
-            <p>Track your requests and check the latest updates.</p>
+
+            <h1>{t.title}</h1>
+            <p>{t.subtitle}</p>
           </div>
 
           <button
@@ -118,31 +221,39 @@ export default function MyServiceRequests() {
               size={17}
               className={refreshing ? "my-requests-spinning" : ""}
             />
-            Refresh
+            {t.refresh}
           </button>
         </header>
 
         {!loading && !error && (
           <div className="my-requests-count">
             <ClipboardList size={20} />
+
             <span>
-              <strong>{requests.length}</strong> Total Requests
+              <strong>{requests.length}</strong> {t.total}
             </span>
           </div>
         )}
 
         {loading && (
           <div className="my-requests-message">
-            <LoaderCircle className="my-requests-spinning" size={24} />
-            Loading your requests...
+            <LoaderCircle
+              className="my-requests-spinning"
+              size={24}
+            />
+            {t.loading}
           </div>
         )}
 
         {error && (
           <div className="my-requests-error" role="alert">
             {error}
-            <button type="button" onClick={() => loadRequests()}>
-              Try Again
+
+            <button
+              type="button"
+              onClick={() => loadRequests()}
+            >
+              {t.retry}
             </button>
           </div>
         )}
@@ -150,13 +261,15 @@ export default function MyServiceRequests() {
         {!loading && !error && requests.length === 0 && (
           <div className="my-requests-empty">
             <ClipboardList size={42} />
-            <h2>No Requests Yet</h2>
-            <p>You haven't submitted any university service requests.</p>
+
+            <h2>{t.emptyTitle}</h2>
+            <p>{t.emptyDescription}</p>
+
             <button
               type="button"
               onClick={() => navigate("/university-services")}
             >
-              Browse Services
+              {t.browse}
             </button>
           </div>
         )}
@@ -164,9 +277,11 @@ export default function MyServiceRequests() {
         {!loading && !error && requests.length > 0 && (
           <section className="my-requests-list">
             {requests.map((request) => {
-              const status = statusMap[request.status] || {
-                label: "Unknown",
-                className: "cancelled",
+              const statusNumber = Number(request.status);
+
+              const status = {
+                label: t.statuses[statusNumber] || t.unknown,
+                className: statusClassMap[statusNumber] || "cancelled",
               };
 
               return (
@@ -179,15 +294,18 @@ export default function MyServiceRequests() {
                       {request.requestNumber}
                     </span>
 
-                    <span className={`my-request-status ${status.className}`}>
-                      <StatusIcon status={Number(request.status)} />
+                    <span
+                      className={`my-request-status ${status.className}`}
+                    >
+                      <StatusIcon status={statusNumber} />
                       {status.label}
                     </span>
                   </div>
 
                   <h2>{request.subject}</h2>
+
                   <p className="my-request-service">
-                    {request.serviceName}
+                    {translateServiceName(request.serviceName, isArabic)}
                   </p>
 
                   <p className="my-request-description">
@@ -196,33 +314,39 @@ export default function MyServiceRequests() {
 
                   <div className="my-request-info">
                     <div>
-                      <span>Priority</span>
+                      <span>{t.priority}</span>
                       <strong>
-                        {priorityMap[request.priority] || "Normal"}
+                        {t.priorities[request.priority] || t.priorities[2]}
                       </strong>
                     </div>
 
                     <div>
-                      <span>Submitted</span>
-                      <strong>{formatDate(request.submittedAt)}</strong>
+                      <span>{t.submitted}</span>
+                      <strong>
+                        {formatDate(request.submittedAt, language)}
+                      </strong>
                     </div>
 
                     <div>
-                      <span>Last Updated</span>
-                      <strong>{formatDate(request.updatedAt)}</strong>
+                      <span>{t.updated}</span>
+                      <strong>
+                        {formatDate(request.updatedAt, language)}
+                      </strong>
                     </div>
 
                     {request.completedAt && (
                       <div>
-                        <span>Completed</span>
-                        <strong>{formatDate(request.completedAt)}</strong>
+                        <span>{t.completed}</span>
+                        <strong>
+                          {formatDate(request.completedAt, language)}
+                        </strong>
                       </div>
                     )}
                   </div>
 
                   {request.adminNotes && (
                     <div className="my-request-admin-notes">
-                      <strong>Admin Notes</strong>
+                      <strong>{t.adminNotes}</strong>
                       <p>{request.adminNotes}</p>
                     </div>
                   )}

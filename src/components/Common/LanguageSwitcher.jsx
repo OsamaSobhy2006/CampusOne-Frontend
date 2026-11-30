@@ -1,15 +1,12 @@
-import { useLanguage } from "../../context/LanguageContext"; 
+
+import { useLanguage } from '../../context/LanguageContext';
 import './LanguageSwitcher.css';
 
 function LanguageSwitcher() {
   const { language, setLanguage } = useLanguage();
 
   const toggleLanguage = () => {
-    const newLanguage = language === 'en' ? 'ar' : 'en';
-
-
-
-    setLanguage(newLanguage);
+    setLanguage(language === 'en' ? 'ar' : 'en');
   };
 
   return (
@@ -17,6 +14,7 @@ function LanguageSwitcher() {
       type="button"
       className="language-switcher"
       onClick={toggleLanguage}
+      aria-label={language === 'en' ? 'Switch to Arabic' : 'Switch to English'}
     >
       {language === 'en' ? 'عربي' : 'EN'}
     </button>

@@ -16,9 +16,169 @@ import {
   createServiceRequest,
 } from "../../services/universityServicesService";
 
+import { useLanguage } from "../../context/LanguageContext";
+
+const translations = {
+  en: {
+    back: "Back to University Services",
+    loading: "Loading service details...",
+    loadError: "Failed to load service details.",
+    instructions: "Instructions",
+    requestTitle: "Request This Service",
+    requestSubtitle: "Fill in the details below to submit your request.",
+    successTitle: "Request Submitted Successfully!",
+    successMessage: "Your request has been received and is pending review.",
+    requestNumber: "Request Number:",
+    anotherRequest: "Submit Another Request",
+    subject: "Subject",
+    subjectPlaceholder: "Enter request subject",
+    subjectError: "Subject must be between 3 and 150 characters.",
+    description: "Description",
+    descriptionPlaceholder: "Explain what you need...",
+    descriptionError: "Description must be between 10 and 3000 characters.",
+    priority: "Priority",
+    low: "Low",
+    normal: "Normal",
+    high: "High",
+    urgent: "Urgent",
+    submit: "Submit Request",
+    submitting: "Submitting...",
+    submitError: "Failed to submit your service request.",
+  },
+  ar: {
+    back: "العودة إلى خدمات الجامعة",
+    loading: "جاري تحميل تفاصيل الخدمة...",
+    loadError: "فشل تحميل تفاصيل الخدمة.",
+    instructions: "التعليمات",
+    requestTitle: "طلب هذه الخدمة",
+    requestSubtitle: "املأ البيانات التالية لإرسال طلبك.",
+    successTitle: "تم إرسال الطلب بنجاح!",
+    successMessage: "تم استلام طلبك وهو الآن في انتظار المراجعة.",
+    requestNumber: "رقم الطلب:",
+    anotherRequest: "إرسال طلب آخر",
+    subject: "الموضوع",
+    subjectPlaceholder: "أدخل موضوع الطلب",
+    subjectError: "يجب أن يكون الموضوع بين 3 و150 حرفًا.",
+    description: "الوصف",
+    descriptionPlaceholder: "اشرح ما تحتاج إليه...",
+    descriptionError: "يجب أن يكون الوصف بين 10 و3000 حرف.",
+    priority: "الأولوية",
+    low: "منخفضة",
+    normal: "عادية",
+    high: "عالية",
+    urgent: "عاجلة",
+    submit: "إرسال الطلب",
+    submitting: "جاري الإرسال...",
+    submitError: "فشل إرسال طلب الخدمة.",
+  },
+};
+
+const categoryTranslations = {
+  academic: "أكاديمي",
+  administrative: "إداري",
+  financial: "مالي",
+  "forms & requests": "النماذج والطلبات",
+  "forms and requests": "النماذج والطلبات",
+  support: "الدعم والمساعدة",
+};
+
+const serviceTranslations = {
+  "academic services": {
+    name: "الخدمات الأكاديمية",
+    description: "الوصول إلى المعلومات والسجلات الأكاديمية.",
+  },
+  "registration & add/drop": {
+    name: "التسجيل وإضافة أو حذف المقررات",
+    description: "إدارة تسجيل المقررات وإضافة المواد أو حذفها.",
+  },
+  "registration and add/drop": {
+    name: "التسجيل وإضافة أو حذف المقررات",
+    description: "إدارة تسجيل المقررات وإضافة المواد أو حذفها.",
+  },
+  "health services": {
+    name: "الخدمات الصحية",
+    description: "معلومات عن الخدمات الصحية بالجامعة.",
+  },
+  "housing & accommodation": {
+    name: "السكن والإقامة",
+    description: "معلومات عن السكن الجامعي والغرف والإقامة.",
+  },
+  "student affairs": {
+    name: "شؤون الطلاب",
+    description: "خدمات شؤون الطلاب والخدمات المتعلقة بهم.",
+  },
+  transportation: {
+    name: "المواصلات",
+    description: "معلومات عن أتوبيسات الجامعة ومواعيدها ومساراتها.",
+  },
+  "financial services": {
+    name: "الخدمات المالية",
+    description: "الرسوم الدراسية وطرق الدفع والاستفسارات المالية.",
+  },
+  "forms & applications": {
+    name: "النماذج والطلبات",
+    description: "تقديم النماذج والطلبات الخاصة بالخدمات الجامعية.",
+  },
+  "forms and applications": {
+    name: "النماذج والطلبات",
+    description: "تقديم النماذج والطلبات الخاصة بالخدمات الجامعية.",
+  },
+  "request documents": {
+    name: "طلب المستندات",
+    description: "طلب المستندات الرسمية والشهادات وكشوف الدرجات.",
+  },
+  "contact us": {
+    name: "تواصل معنا",
+    description: "تواصل مع فرق الدعم بالجامعة.",
+  },
+  faqs: {
+    name: "الأسئلة الشائعة",
+    description: "إجابات عن الأسئلة الأكثر شيوعًا.",
+  },
+  "frequently asked questions": {
+    name: "الأسئلة الشائعة",
+    description: "إجابات عن الأسئلة الأكثر شيوعًا.",
+  },
+  "technical support": {
+    name: "الدعم الفني",
+    description: "المساعدة التقنية ودعم تكنولوجيا المعلومات.",
+  },
+};
+
+function translateCategory(name, isArabic) {
+  if (!name || !isArabic) return name || "";
+
+  return categoryTranslations[name.trim().toLowerCase()] || name;
+}
+
+function getTranslatedService(service, isArabic) {
+  if (!service) return {};
+
+  if (!isArabic) {
+    return {
+      name: service.name,
+      description: service.description,
+      instructions: service.instructions,
+    };
+  }
+
+  const key = (service.name || "").trim().toLowerCase();
+  const translated = serviceTranslations[key];
+
+  return {
+    name: translated?.name || service.name,
+    description: translated?.description || service.description,
+    instructions: service.instructions,
+  };
+}
+
 export default function UniversityServiceDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { language } = useLanguage();
+
+  const isArabic = language === "ar";
+  const t = translations[isArabic ? "ar" : "en"];
 
   const [service, setService] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -26,7 +186,7 @@ export default function UniversityServiceDetails() {
 
   const [subject, setSubject] = useState("");
   const [description, setDescription] = useState("");
- const [priority, setPriority] = useState("2");
+  const [priority, setPriority] = useState("2");
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
@@ -45,9 +205,9 @@ export default function UniversityServiceDetails() {
         if (!cancelled) {
           setService(data);
         }
-      } catch (err) {
+      } catch {
         if (!cancelled) {
-          setError(err.message || "Failed to load service details.");
+          setError(t.loadError);
         }
       } finally {
         if (!cancelled) {
@@ -61,14 +221,14 @@ export default function UniversityServiceDetails() {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, t.loadError]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitError("");
 
     if (subject.trim().length < 3 || subject.trim().length > 150) {
-      setSubmitError("Subject must be between 3 and 150 characters.");
+      setSubmitError(t.subjectError);
       return;
     }
 
@@ -76,9 +236,7 @@ export default function UniversityServiceDetails() {
       description.trim().length < 10 ||
       description.trim().length > 3000
     ) {
-      setSubmitError(
-        "Description must be between 10 and 3000 characters."
-      );
+      setSubmitError(t.descriptionError);
       return;
     }
 
@@ -96,30 +254,41 @@ export default function UniversityServiceDetails() {
       setSubject("");
       setDescription("");
       setPriority("2");
-    } catch (err) {
-      setSubmitError(
-        err.message || "Failed to submit your service request."
-      );
+    } catch {
+      setSubmitError(t.submitError);
     } finally {
       setSubmitting(false);
     }
   };
 
+  const translatedService = getTranslatedService(service, isArabic);
+
   return (
-    <main className="service-details-page">
+    <main
+      className="service-details-page"
+      dir={isArabic ? "rtl" : "ltr"}
+    >
       <button
         type="button"
         className="service-details-back"
         onClick={() => navigate("/university-services")}
       >
-        <ArrowLeft size={18} />
-        Back to University Services
+        <ArrowLeft
+          size={18}
+          style={{
+            transform: isArabic ? "rotate(180deg)" : "none",
+          }}
+        />
+        {t.back}
       </button>
 
       {loading && (
         <div className="service-details-message">
-          <LoaderCircle className="service-details-loader" size={24} />
-          Loading service details...
+          <LoaderCircle
+            className="service-details-loader"
+            size={24}
+          />
+          {t.loading}
         </div>
       )}
 
@@ -137,96 +306,111 @@ export default function UniversityServiceDetails() {
             </div>
 
             <p className="service-details-category">
-              {service.categoryName}
+              {translateCategory(service.categoryName, isArabic)}
             </p>
 
-            <h1>{service.name}</h1>
+            <h1>{translatedService.name}</h1>
 
             <p className="service-details-description">
-              {service.description}
+              {translatedService.description}
             </p>
 
-            {service.instructions && (
+            {translatedService.instructions && (
               <div className="service-details-instructions">
-                <h2>Instructions</h2>
-                <p>{service.instructions}</p>
+                <h2>{t.instructions}</h2>
+                <p>{translatedService.instructions}</p>
               </div>
             )}
           </section>
 
           <section className="service-request-card">
             <div className="service-request-heading">
-              <h2>Request This Service</h2>
-              <p>
-                Fill in the details below to submit your request.
-              </p>
+              <h2>{t.requestTitle}</h2>
+              <p>{t.requestSubtitle}</p>
             </div>
 
             {successRequest ? (
               <div className="service-request-success">
                 <CheckCircle size={42} />
-                <h3>Request Submitted Successfully!</h3>
-                <p>
-                  Your request has been received and is pending review.
-                </p>
+
+                <h3>{t.successTitle}</h3>
+
+                <p>{t.successMessage}</p>
+
                 <p className="service-request-number">
-                  Request Number: <strong>{successRequest.requestNumber}</strong>
+                  {t.requestNumber}{" "}
+                  <strong>{successRequest.requestNumber}</strong>
                 </p>
+
                 <button
                   type="button"
                   onClick={() => setSuccessRequest(null)}
                 >
-                  Submit Another Request
+                  {t.anotherRequest}
                 </button>
               </div>
             ) : (
               <form onSubmit={handleSubmit}>
                 <div className="service-request-field">
-                  <label htmlFor="request-subject">Subject</label>
+                  <label htmlFor="request-subject">
+                    {t.subject}
+                  </label>
+
                   <input
                     id="request-subject"
                     type="text"
                     value={subject}
                     onChange={(e) => setSubject(e.target.value)}
-                    placeholder="Enter request subject"
+                    placeholder={t.subjectPlaceholder}
                     minLength={3}
                     maxLength={150}
                     required
                   />
-                  <small>{subject.length}/150 characters</small>
+
+                  <small>{subject.length}/150</small>
                 </div>
 
                 <div className="service-request-field">
-                  <label htmlFor="request-description">Description</label>
+                  <label htmlFor="request-description">
+                    {t.description}
+                  </label>
+
                   <textarea
                     id="request-description"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Explain what you need..."
+                    placeholder={t.descriptionPlaceholder}
                     rows={5}
                     minLength={10}
                     maxLength={3000}
                     required
                   />
-                  <small>{description.length}/3000 characters</small>
+
+                  <small>{description.length}/3000</small>
                 </div>
 
                 <div className="service-request-field">
-                  <label htmlFor="request-priority">Priority</label>
+                  <label htmlFor="request-priority">
+                    {t.priority}
+                  </label>
+
                   <select
                     id="request-priority"
                     value={priority}
                     onChange={(e) => setPriority(e.target.value)}
                   >
-                    <option value="1">Low</option>
-<option value="2">Normal</option>
-<option value="3">High</option>
-<option value="4">Urgent</option>
+                    <option value="1">{t.low}</option>
+                    <option value="2">{t.normal}</option>
+                    <option value="3">{t.high}</option>
+                    <option value="4">{t.urgent}</option>
                   </select>
                 </div>
 
                 {submitError && (
-                  <div className="service-details-error" role="alert">
+                  <div
+                    className="service-details-error"
+                    role="alert"
+                  >
                     {submitError}
                   </div>
                 )}
@@ -242,12 +426,12 @@ export default function UniversityServiceDetails() {
                         size={18}
                         className="service-details-loader"
                       />
-                      Submitting...
+                      {t.submitting}
                     </>
                   ) : (
                     <>
                       <Send size={18} />
-                      Submit Request
+                      {t.submit}
                     </>
                   )}
                 </button>

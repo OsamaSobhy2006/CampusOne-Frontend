@@ -16,33 +16,114 @@ import {
   updateServiceRequestStatus,
 } from "../../services/universityServicesService";
 
+import { useLanguage } from "../../context/LanguageContext";
 import "./AdminServiceRequests.css";
 
-const STATUS_OPTIONS = [
-  { value: 1, label: "Pending" },
-  { value: 2, label: "Under Review" },
-  { value: 3, label: "In Progress" },
-  { value: 4, label: "Approved" },
-  { value: 5, label: "Rejected" },
-  { value: 6, label: "Completed" },
-  { value: 7, label: "Cancelled" },
-];
-
-const PRIORITY_LABELS = {
-  1: "Low",
-  2: "Normal",
-  3: "High",
-  4: "Urgent",
+const translations = {
+  en: {
+    eyebrow: "UNIVERSITY SERVICES",
+    title: "Service Requests",
+    subtitle: "Review student requests and manage their status.",
+    refresh: "Refresh",
+    total: "Total Requests",
+    pending: "Pending",
+    inProgress: "In Progress",
+    completed: "Completed",
+    search: "Search by request number, service or subject...",
+    allStatuses: "All Statuses",
+    allRequests: "All Requests",
+    requestsFound: "requests found",
+    noRequests: "No requests found",
+    noRequestsYet: "There are no service requests yet.",
+    changeFilter: "Try changing your search or status filter.",
+    adminNotes: "Admin Notes",
+    priority: "Priority",
+    submitted: "Submitted",
+    updated: "Last Updated",
+    completedDate: "Completed",
+    updateStatus: "Update Status",
+    addNotes: "Add notes for this request...",
+    saving: "Saving...",
+    save: "Save Changes",
+    loading: "Loading service requests...",
+    loadError: "Failed to load service requests.",
+    updateSuccess: "Request updated successfully.",
+    updateError: "Failed to update request.",
+    unknown: "Unknown",
+    statuses: {
+      1: "Pending",
+      2: "Under Review",
+      3: "In Progress",
+      4: "Approved",
+      5: "Rejected",
+      6: "Completed",
+      7: "Cancelled",
+    },
+    priorities: {
+      1: "Low",
+      2: "Normal",
+      3: "High",
+      4: "Urgent",
+    },
+  },
+  ar: {
+    eyebrow: "خدمات الجامعة",
+    title: "طلبات الخدمات",
+    subtitle: "راجع طلبات الطلاب وتحكم في حالتها.",
+    refresh: "تحديث",
+    total: "إجمالي الطلبات",
+    pending: "قيد الانتظار",
+    inProgress: "قيد التنفيذ",
+    completed: "مكتملة",
+    search: "ابحث برقم الطلب أو الخدمة أو الموضوع...",
+    allStatuses: "كل الحالات",
+    allRequests: "كل الطلبات",
+    requestsFound: "طلب موجود",
+    noRequests: "لم يتم العثور على طلبات",
+    noRequestsYet: "لا توجد طلبات خدمات حتى الآن.",
+    changeFilter: "جرّب تغيير البحث أو فلتر الحالة.",
+    adminNotes: "ملاحظات الإدارة",
+    priority: "الأولوية",
+    submitted: "تاريخ الإرسال",
+    updated: "آخر تحديث",
+    completedDate: "تاريخ الإكمال",
+    updateStatus: "تحديث الحالة",
+    addNotes: "أضف ملاحظات لهذا الطلب...",
+    saving: "جاري الحفظ...",
+    save: "حفظ التغييرات",
+    loading: "جاري تحميل طلبات الخدمات...",
+    loadError: "فشل تحميل طلبات الخدمات.",
+    updateSuccess: "تم تحديث الطلب بنجاح.",
+    updateError: "فشل تحديث الطلب.",
+    unknown: "غير معروف",
+    statuses: {
+      1: "قيد الانتظار",
+      2: "قيد المراجعة",
+      3: "قيد التنفيذ",
+      4: "تمت الموافقة",
+      5: "مرفوض",
+      6: "مكتمل",
+      7: "ملغي",
+    },
+    priorities: {
+      1: "منخفضة",
+      2: "عادية",
+      3: "عالية",
+      4: "عاجلة",
+    },
+  },
 };
 
-const STATUS_LABELS = Object.fromEntries(
-  STATUS_OPTIONS.map((item) => [item.value, item.label])
-);
+const STATUS_VALUES = [1, 2, 3, 4, 5, 6, 7];
 
-function formatDate(date) {
+function formatDate(date, language) {
   if (!date) return "—";
 
-  return new Date(date).toLocaleString("en-GB", {
+  const parsed = new Date(date);
+
+  if (Number.isNaN(parsed.getTime())) return "—";
+
+  return parsed.toLocaleString(language === "ar" ? "ar-EG" : "en-GB", {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -52,13 +133,16 @@ function formatDate(date) {
 }
 
 function AdminServiceRequests() {
+  const { language } = useLanguage();
+  const isArabic = language === "ar";
+  const t = translations[isArabic ? "ar" : "en"];
+
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [savingId, setSavingId] = useState(null);
-
   const [edits, setEdits] = useState({});
 
   const loadRequests = useCallback(async (isRefresh = false) => {
@@ -86,12 +170,12 @@ function AdminServiceRequests() {
         )
       );
     } catch (error) {
-      toast.error(error.message || "Failed to load service requests.");
+      toast.error(error.message || t.loadError);
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [t.loadError]);
 
   useEffect(() => {
     loadRequests();
@@ -135,9 +219,9 @@ function AdminServiceRequests() {
         },
       }));
 
-      toast.success("Request updated successfully.");
+      toast.success(t.updateSuccess);
     } catch (error) {
-      toast.error(error.message || "Failed to update request.");
+      toast.error(error.message || t.updateError);
     } finally {
       setSavingId(null);
     }
@@ -174,37 +258,39 @@ function AdminServiceRequests() {
   };
 
   const pendingCount = requests.filter(
-    (request) => request.status === 1
+    (request) => Number(request.status) === 1
   ).length;
 
   const inProgressCount = requests.filter(
-    (request) => request.status === 2 || request.status === 3
+    (request) => Number(request.status) === 2 || Number(request.status) === 3
   ).length;
 
   const completedCount = requests.filter(
-    (request) => request.status === 6
+    (request) => Number(request.status) === 6
   ).length;
 
   if (loading) {
     return (
-      <div className="admin-requests-loading">
+      <div className="admin-requests-loading" dir={isArabic ? "rtl" : "ltr"}>
         <RefreshCw className="loading-icon" size={28} />
-        <p>Loading service requests...</p>
+        <p>{t.loading}</p>
       </div>
     );
   }
 
   return (
-    <div className="admin-requests-page">
+    <div
+      className="admin-requests-page"
+      dir={isArabic ? "rtl" : "ltr"}
+    >
       <div className="admin-requests-header">
         <div>
           <span className="admin-requests-eyebrow">
-            UNIVERSITY SERVICES
+            {t.eyebrow}
           </span>
-          <h1>Service Requests</h1>
-          <p>
-            Review student requests and manage their status.
-          </p>
+
+          <h1>{t.title}</h1>
+          <p>{t.subtitle}</p>
         </div>
 
         <button
@@ -217,7 +303,7 @@ function AdminServiceRequests() {
             size={17}
             className={refreshing ? "spinning" : ""}
           />
-          Refresh
+          {t.refresh}
         </button>
       </div>
 
@@ -227,7 +313,7 @@ function AdminServiceRequests() {
             <ClipboardList size={21} />
           </div>
           <div>
-            <span>Total Requests</span>
+            <span>{t.total}</span>
             <strong>{requests.length}</strong>
           </div>
         </div>
@@ -237,7 +323,7 @@ function AdminServiceRequests() {
             <Clock size={21} />
           </div>
           <div>
-            <span>Pending</span>
+            <span>{t.pending}</span>
             <strong>{pendingCount}</strong>
           </div>
         </div>
@@ -247,7 +333,7 @@ function AdminServiceRequests() {
             <AlertCircle size={21} />
           </div>
           <div>
-            <span>In Progress</span>
+            <span>{t.inProgress}</span>
             <strong>{inProgressCount}</strong>
           </div>
         </div>
@@ -257,7 +343,7 @@ function AdminServiceRequests() {
             <CheckCircle size={21} />
           </div>
           <div>
-            <span>Completed</span>
+            <span>{t.completed}</span>
             <strong>{completedCount}</strong>
           </div>
         </div>
@@ -268,7 +354,7 @@ function AdminServiceRequests() {
           <Search size={19} />
           <input
             type="text"
-            placeholder="Search by request number, service or subject..."
+            placeholder={t.search}
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.target.value)}
           />
@@ -279,28 +365,30 @@ function AdminServiceRequests() {
           value={statusFilter}
           onChange={(event) => setStatusFilter(event.target.value)}
         >
-          <option value="all">All Statuses</option>
-          {STATUS_OPTIONS.map((status) => (
-            <option key={status.value} value={String(status.value)}>
-              {status.label}
+          <option value="all">{t.allStatuses}</option>
+          {STATUS_VALUES.map((status) => (
+            <option key={status} value={String(status)}>
+              {t.statuses[status]}
             </option>
           ))}
         </select>
       </div>
 
       <div className="admin-requests-results">
-        <h2>All Requests</h2>
-        <span>{filteredRequests.length} requests found</span>
+        <h2>{t.allRequests}</h2>
+        <span>
+          {filteredRequests.length} {t.requestsFound}
+        </span>
       </div>
 
       {filteredRequests.length === 0 ? (
         <div className="admin-requests-empty">
           <ClipboardList size={42} />
-          <h3>No requests found</h3>
+          <h3>{t.noRequests}</h3>
           <p>
             {requests.length === 0
-              ? "There are no service requests yet."
-              : "Try changing your search or status filter."}
+              ? t.noRequestsYet
+              : t.changeFilter}
           </p>
         </div>
       ) : (
@@ -323,7 +411,9 @@ function AdminServiceRequests() {
                     <span className="admin-request-number">
                       {request.requestNumber}
                     </span>
+
                     <h3>{request.subject}</h3>
+
                     <p className="admin-request-service">
                       {request.serviceName}
                     </p>
@@ -334,47 +424,53 @@ function AdminServiceRequests() {
                       request.status
                     )}`}
                   >
-                    {STATUS_LABELS[request.status] || "Unknown"}
+                    {t.statuses[request.status] || t.unknown}
                   </span>
                 </div>
 
-               <p className="admin-request-description">
-  {request.description}
-</p>
+                <p className="admin-request-description">
+                  {request.description}
+                </p>
 
-{request.adminNotes && (
-  <div className="admin-request-saved-notes">
-    <strong>Admin Notes</strong>
-    <p>{request.adminNotes}</p>
-  </div>
-)}
+                {request.adminNotes && (
+                  <div className="admin-request-saved-notes">
+                    <strong>{t.adminNotes}</strong>
+                    <p>{request.adminNotes}</p>
+                  </div>
+                )}
 
                 <div className="admin-request-meta">
                   <div>
-                    <span>Priority</span>
+                    <span>{t.priority}</span>
                     <strong
                       className={`priority-${String(
-                        PRIORITY_LABELS[request.priority] || "normal"
+                        t.priorities[request.priority] || "normal"
                       ).toLowerCase()}`}
                     >
-                      {PRIORITY_LABELS[request.priority] || "Unknown"}
+                      {t.priorities[request.priority] || t.unknown}
                     </strong>
                   </div>
 
                   <div>
-                    <span>Submitted</span>
-                    <strong>{formatDate(request.submittedAt)}</strong>
+                    <span>{t.submitted}</span>
+                    <strong>
+                      {formatDate(request.submittedAt, language)}
+                    </strong>
                   </div>
 
                   <div>
-                    <span>Last Updated</span>
-                    <strong>{formatDate(request.updatedAt)}</strong>
+                    <span>{t.updated}</span>
+                    <strong>
+                      {formatDate(request.updatedAt, language)}
+                    </strong>
                   </div>
 
                   {request.completedAt && (
                     <div>
-                      <span>Completed</span>
-                      <strong>{formatDate(request.completedAt)}</strong>
+                      <span>{t.completedDate}</span>
+                      <strong>
+                        {formatDate(request.completedAt, language)}
+                      </strong>
                     </div>
                   )}
                 </div>
@@ -382,8 +478,9 @@ function AdminServiceRequests() {
                 <div className="admin-request-editor">
                   <div className="admin-request-field">
                     <label htmlFor={`status-${request.id}`}>
-                      Update Status
+                      {t.updateStatus}
                     </label>
+
                     <select
                       id={`status-${request.id}`}
                       value={edit.status}
@@ -395,12 +492,12 @@ function AdminServiceRequests() {
                         )
                       }
                     >
-                      {STATUS_OPTIONS.map((status) => (
+                      {STATUS_VALUES.map((status) => (
                         <option
-                          key={status.value}
-                          value={String(status.value)}
+                          key={status}
+                          value={String(status)}
                         >
-                          {status.label}
+                          {t.statuses[status]}
                         </option>
                       ))}
                     </select>
@@ -408,12 +505,13 @@ function AdminServiceRequests() {
 
                   <div className="admin-request-field">
                     <label htmlFor={`notes-${request.id}`}>
-                      Admin Notes
+                      {t.adminNotes}
                     </label>
+
                     <textarea
                       id={`notes-${request.id}`}
                       rows={2}
-                      placeholder="Add notes for this request..."
+                      placeholder={t.addNotes}
                       value={edit.adminNotes}
                       onChange={(event) =>
                         updateEdit(
@@ -433,7 +531,7 @@ function AdminServiceRequests() {
                       disabled={isSaving}
                     >
                       <Save size={16} />
-                      {isSaving ? "Saving..." : "Save Changes"}
+                      {isSaving ? t.saving : t.save}
                     </button>
                   </div>
                 </div>

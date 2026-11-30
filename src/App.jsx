@@ -21,6 +21,7 @@ import BorrowedBooks from './pages/Library/BorrowedBooks';
 
 import Sales from './pages/Sales/Sales';
 import LostFound from './pages/LostFound/LostFound';
+
 import UniversityServices from './pages/UniversityServices/UniversityServices';
 import UniversityServiceDetails from './pages/UniversityServices/UniversityServiceDetails';
 import AdminServiceRequests from './pages/UniversityServices/AdminServiceRequests';
@@ -49,25 +50,29 @@ function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<Dashboard />}>
 
-          {/* University Services Details */}
-          <Route
-            path="/university-services/:id"
-            element={<UniversityServiceDetails />}
-          />
+          {/* University Services - Student Only */}
+          <Route element={<RoleRoute allowedRoles={['Student']} />}>
+            <Route
+              path="/university-services"
+              element={<UniversityServices />}
+            />
 
-          {/* Admin Service Requests */}
+            <Route
+              path="/university-services/:id"
+              element={<UniversityServiceDetails />}
+            />
+
+            <Route
+              path="/university-services/my-requests"
+              element={<MyServiceRequests />}
+            />
+          </Route>
+
+          {/* University Services - Admin Only */}
           <Route element={<RoleRoute allowedRoles={['Admin']} />}>
             <Route
               path="/university-services/requests"
               element={<AdminServiceRequests />}
-            />
-          </Route>
-
-          {/* Student Service Requests */}
-          <Route element={<RoleRoute allowedRoles={['Student']} />}>
-            <Route
-              path="/university-services/my-requests"
-              element={<MyServiceRequests />}
             />
           </Route>
 
@@ -84,13 +89,7 @@ function App() {
           <Route path="/library/study-resources" element={<Library />} />
           <Route path="/library/book/:id" element={<BookDetails />} />
 
-          {/* University Services */}
-          <Route
-            path="/university-services"
-            element={<UniversityServices />}
-          />
-
-          {/* Other Pages */}
+          {/* Campus and General Pages */}
           <Route path="/campus-map" element={<CampusMap />} />
           <Route path="/emergency" element={<Emergency />} />
           <Route path="/chat" element={<Chat />} />
@@ -109,6 +108,7 @@ function App() {
             <Route path="/sales" element={<Sales />} />
           </Route>
 
+          {/* Student, Professor and Admin Routes */}
           <Route
             element={
               <RoleRoute allowedRoles={['Student', 'Professor', 'Admin']} />
@@ -117,6 +117,7 @@ function App() {
             <Route path="/study-groups" element={<StudyGroups />} />
           </Route>
 
+          {/* Student, Professor, Staff and Admin Routes */}
           <Route
             element={
               <RoleRoute

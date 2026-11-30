@@ -67,10 +67,19 @@ const navigationItems = [
     roles: ['Student', 'Professor', 'Staff', 'Admin'],
   },
   {
-    name: 'University Services',
-    path: '/university-services',
-    icon: University,
-  },
+  name: 'University Services',
+  path: '/university-services',
+  icon: University,
+  roles: ['Student'],
+},
+
+{
+  name: 'Manage Student Requests',
+  path: '/university-services/requests',
+  icon: University,
+  roles: ['Admin'],
+},
+
   {
     name: 'Campus Map',
     path: '/campus-map',
@@ -127,6 +136,7 @@ function Sidebar({ language }) {
     'AI Assistant': 'المساعد الذكي',
     Settings: 'الإعدادات',
     Logout: 'تسجيل الخروج',
+    'Manage Student Requests': 'إدارة طلبات الطلاب',
   };
 
   const visibleItems = navigationItems.filter((item) =>

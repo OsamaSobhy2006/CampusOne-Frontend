@@ -1,3 +1,4 @@
+
 import { useLanguage } from "../../context/LanguageContext";
 import { Link } from "react-router";
 import "./Home.css";
@@ -19,8 +20,10 @@ import {
   MessageCircle,
   Settings,
 } from "lucide-react";
+
 import { useEffect, useState } from "react";
 import { getCurrentUser } from "../../services/authService";
+import { hasAnyRole } from "../../utils/authRoles";
 
 const translations = {
   en: {
@@ -38,6 +41,7 @@ const translations = {
       marketplace: "Marketplace",
       lostFound: "Lost & Found",
       universityServices: "University Services",
+      manageRequests: "Manage Student Requests",
       campusMap: "Campus Map",
       emergency: "Emergency / SOS",
       chat: "Chat",
@@ -61,6 +65,7 @@ const translations = {
       marketplace: "السوق",
       lostFound: "المفقودات والمعثورات",
       universityServices: "الخدمات الجامعية",
+      manageRequests: "إدارة طلبات الطلاب",
       campusMap: "خريطة الحرم الجامعي",
       emergency: "الطوارئ / SOS",
       chat: "المحادثات",
@@ -114,12 +119,6 @@ const routes = [
     color: "orange",
   },
   {
-    key: "universityServices",
-    path: "/university-services",
-    icon: Building2,
-    color: "teal",
-  },
-  {
     key: "campusMap",
     path: "/campus-map",
     icon: Map,
@@ -156,30 +155,57 @@ const Home = () => {
 
   const isAr = language === "ar";
   const t = translations[language] || translations.en;
-
   const ArrowIcon = isAr ? ArrowLeft : ArrowRight;
 
   const [user, setUser] = useState(null);
 
+  const isAdmin = hasAnyRole(["Admin"]);
+  const isStudent = hasAnyRole(["Student"]);
+
   useEffect(() => {
     let active = true;
-    const loadUser = async() => {
+
+    const loadUser = async () => {
       try {
-
         const userData = await getCurrentUser();
-        if(active)
-          setUser(userData);
 
+        if (active) {
+          setUser(userData);
+        }
       } catch (error) {
         console.error("Failed to load current user:", error);
       }
     };
+
     loadUser();
 
     return () => {
-      active = false
-    }
-  }, [])
+      active = false;
+    };
+  }, []);
+
+  const visibleRoutes = [
+    ...routes,
+    ...(isAdmin
+      ? [
+          {
+            key: "manageRequests",
+            path: "/university-services/requests",
+            icon: Building2,
+            color: "teal",
+          },
+        ]
+      : isStudent
+        ? [
+            {
+              key: "universityServices",
+              path: "/university-services",
+              icon: Building2,
+              color: "teal",
+            },
+          ]
+        : []),
+  ];
 
   return (
     <div
@@ -190,7 +216,7 @@ const Home = () => {
         <div className="banner-content">
           <div className="welcome-badge">{t.welcome}</div>
 
-          <h1>{t.greeting(user?.firstName || '')}</h1>
+          <h1>{t.greeting(user?.firstName || "")}</h1>
 
           <p>{t.subGreeting}</p>
 
@@ -212,7 +238,7 @@ const Home = () => {
         </div>
 
         <div className="main-routes-grid">
-          {routes.map((route) => {
+          {visibleRoutes.map((route) => {
             const Icon = route.icon;
 
             return (

@@ -28,24 +28,154 @@ import {
 } from "../../services/universityServicesService";
 
 import { hasAnyRole } from "../../utils/authRoles";
+import { useLanguage } from "../../context/LanguageContext";
 
-const iconMap = [
-  { keyword: "academic", icon: BookOpen, tone: "pink" },
-  { keyword: "document", icon: Box, tone: "yellow" },
-  { keyword: "financial", icon: ShoppingCart, tone: "green" },
-  { keyword: "registration", icon: Calendar, tone: "purple" },
-  { keyword: "forms", icon: Pencil, tone: "blue" },
-  { keyword: "student affairs", icon: User, tone: "pink" },
-  { keyword: "transportation", icon: Map, tone: "yellow" },
-  { keyword: "health", icon: Heart, tone: "green" },
-  { keyword: "housing", icon: Home, tone: "purple" },
-  { keyword: "technical", icon: Globe, tone: "blue" },
-  { keyword: "faq", icon: MessageSquare, tone: "pink" },
-  { keyword: "contact", icon: Phone, tone: "yellow" },
-];
+const translations = {
+  en: {
+    title: "University Services",
+    subtitle:
+      "Access university services, manage your academic and administrative needs easily.",
+    myRequests: "My Service Requests",
+    manageRequests: "Manage Service Requests",
+    heroTitle: "Your University Services Hub",
+    allServices: "All Services",
+    filterLabel: "Filter services",
+    loading: "Loading university services...",
+    loadError: "Failed to load university services.",
+    empty: "No services available in this category.",
+  },
+  ar: {
+    title: "خدمات الجامعة",
+    subtitle:
+      "استفد من الخدمات الجامعية وأدر احتياجاتك الأكاديمية والإدارية بسهولة.",
+    myRequests: "طلباتي",
+    manageRequests: "إدارة طلبات الخدمات",
+    heroTitle: "بوابتك لجميع الخدمات الجامعية",
+    allServices: "جميع الخدمات",
+    filterLabel: "تصفية الخدمات",
+    loading: "جاري تحميل الخدمات الجامعية...",
+    loadError: "فشل تحميل الخدمات الجامعية.",
+    empty: "لا توجد خدمات متاحة في هذا القسم.",
+  },
+};
+
+// ترجمة أسماء الأقسام
+const categoryTranslations = {
+  academic: "أكاديمي",
+  administrative: "إداري",
+  financial: "مالي",
+  "forms & requests": "النماذج والطلبات",
+  "forms and requests": "النماذج والطلبات",
+  support: "الدعم والمساعدة",
+};
+
+// ترجمة أسماء الخدمات
+const serviceTranslations = {
+  "academic services": {
+    name: "الخدمات الأكاديمية",
+    description: "الوصول إلى المعلومات والسجلات الأكاديمية.",
+  },
+  "registration & add/drop": {
+    name: "التسجيل وإضافة أو حذف المقررات",
+    description: "إدارة تسجيل المقررات وإضافة المواد أو حذفها.",
+  },
+  "registration and add/drop": {
+    name: "التسجيل وإضافة أو حذف المقررات",
+    description: "إدارة تسجيل المقررات وإضافة المواد أو حذفها.",
+  },
+  "health services": {
+    name: "الخدمات الصحية",
+    description: "معلومات عن الخدمات الصحية بالجامعة.",
+  },
+  "housing & accommodation": {
+    name: "السكن والإقامة",
+    description: "معلومات عن السكن الجامعي والغرف والإقامة.",
+  },
+  "student affairs": {
+    name: "شؤون الطلاب",
+    description: "خدمات شؤون الطلاب والخدمات المتعلقة بهم.",
+  },
+  transportation: {
+    name: "المواصلات",
+    description: "معلومات عن أتوبيسات الجامعة ومواعيدها ومساراتها.",
+  },
+  "financial services": {
+    name: "الخدمات المالية",
+    description: "الرسوم الدراسية وطرق الدفع والاستفسارات المالية.",
+  },
+  "forms & applications": {
+    name: "النماذج والطلبات",
+    description: "تقديم النماذج والطلبات الخاصة بالخدمات الجامعية.",
+  },
+  "forms and applications": {
+    name: "النماذج والطلبات",
+    description: "تقديم النماذج والطلبات الخاصة بالخدمات الجامعية.",
+  },
+  "request documents": {
+    name: "طلب المستندات",
+    description: "طلب المستندات الرسمية والشهادات وكشوف الدرجات.",
+  },
+  "contact us": {
+    name: "تواصل معنا",
+    description: "تواصل مع فرق الدعم بالجامعة.",
+  },
+  faqs: {
+    name: "الأسئلة الشائعة",
+    description: "إجابات عن الأسئلة الأكثر شيوعًا.",
+  },
+  "frequently asked questions": {
+    name: "الأسئلة الشائعة",
+    description: "إجابات عن الأسئلة الأكثر شيوعًا.",
+  },
+  "technical support": {
+    name: "الدعم الفني",
+    description: "المساعدة التقنية ودعم تكنولوجيا المعلومات.",
+  },
+};
+
+function translateCategory(name, isArabic) {
+  if (!isArabic || !name) return name;
+
+  const key = name.trim().toLowerCase();
+  return categoryTranslations[key] || name;
+}
+
+function translateService(service, isArabic) {
+  if (!isArabic) {
+    return {
+      name: service.name,
+      description: service.description,
+    };
+  }
+
+  const key = (service.name || "").trim().toLowerCase();
+  const translated = serviceTranslations[key];
+
+  if (translated) return translated;
+
+  return {
+    name: service.name,
+    description: service.description,
+  };
+}
 
 function getServiceStyle(service) {
-  const name = service.name.toLowerCase();
+  const name = (service.name || "").toLowerCase();
+
+  const iconMap = [
+    { keyword: "academic", icon: BookOpen, tone: "pink" },
+    { keyword: "document", icon: Box, tone: "yellow" },
+    { keyword: "financial", icon: ShoppingCart, tone: "green" },
+    { keyword: "registration", icon: Calendar, tone: "purple" },
+    { keyword: "forms", icon: Pencil, tone: "blue" },
+    { keyword: "student affairs", icon: User, tone: "pink" },
+    { keyword: "transportation", icon: Map, tone: "yellow" },
+    { keyword: "health", icon: Heart, tone: "green" },
+    { keyword: "housing", icon: Home, tone: "purple" },
+    { keyword: "technical", icon: Globe, tone: "blue" },
+    { keyword: "faq", icon: MessageSquare, tone: "pink" },
+    { keyword: "contact", icon: Phone, tone: "yellow" },
+  ];
 
   return (
     iconMap.find((item) => name.includes(item.keyword)) || {
@@ -60,12 +190,14 @@ function PageHeader({
   isStudent,
   onManageRequests,
   onMyRequests,
+  t,
 }) {
   return (
     <header className="us-header">
       <div className="us-header__row">
         <Landmark size={23} className="us-header__icon" />
-        <h1 className="us-header__title">University Services</h1>
+
+        <h1 className="us-header__title">{t.title}</h1>
 
         {isStudent && (
           <button
@@ -74,7 +206,7 @@ function PageHeader({
             onClick={onMyRequests}
           >
             <ClipboardList size={17} />
-            My Service Requests
+            {t.myRequests}
           </button>
         )}
 
@@ -85,84 +217,96 @@ function PageHeader({
             onClick={onManageRequests}
           >
             <ClipboardList size={17} />
-            Manage Service Requests
+            {t.manageRequests}
           </button>
         )}
       </div>
 
-      <p className="us-header__sub">
-        Access university services, manage your academic and administrative
-        needs easily.
-      </p>
+      <p className="us-header__sub">{t.subtitle}</p>
     </header>
   );
 }
 
-function Hero() {
+function Hero({ t }) {
   return (
     <section
       className="us-hero"
       style={{ backgroundImage: `url(${HERO_IMAGE})` }}
     >
       <div className="us-hero__overlay" />
+
       <div className="us-hero__content">
         <Landmark size={33} strokeWidth={1.75} />
-        <h2 className="us-hero__title">Your University Services Hub</h2>
+        <h2 className="us-hero__title">{t.heroTitle}</h2>
       </div>
     </section>
   );
 }
 
-function FilterTabs({ items, active, onChange }) {
+function FilterTabs({ items, active, onChange, isArabic, label }) {
   return (
-    <div className="us-tabs" role="group" aria-label="Filter services">
+    <div
+      className="us-tabs"
+      role="group"
+      aria-label={label}
+      dir={isArabic ? "rtl" : "ltr"}
+    >
       {items.map((tab) => (
         <button
-          key={tab}
+          key={tab.id}
           type="button"
-          className={`us-tab${tab === active ? " us-tab--active" : ""}`}
-          aria-pressed={tab === active}
-          onClick={() => onChange(tab)}
+          className={`us-tab${tab.id === active ? " us-tab--active" : ""}`}
+          aria-pressed={tab.id === active}
+          onClick={() => onChange(tab.id)}
         >
-          {tab}
+          {tab.label}
         </button>
       ))}
     </div>
   );
 }
 
-function ServiceCard({ service, onClick }) {
+function ServiceCard({ service, onClick, isArabic }) {
   const { icon: Icon, tone } = getServiceStyle(service);
+  const translated = translateService(service, isArabic);
 
   return (
     <button
       type="button"
       className="us-card"
       onClick={() => onClick(service)}
+      dir={isArabic ? "rtl" : "ltr"}
     >
       <span className={`us-card__icon us-card__icon--${tone}`}>
         <Icon size={20} />
       </span>
 
       <span className="us-card__text">
-        <span className="us-card__title">{service.name}</span>
-        <span className="us-card__desc">{service.description}</span>
+        <span className="us-card__title">{translated.name}</span>
+        <span className="us-card__desc">{translated.description}</span>
       </span>
 
-      <ArrowRight size={17} className="us-card__arrow us-flip" />
+      <ArrowRight
+        size={17}
+        className={`us-card__arrow ${isArabic ? "" : "us-flip"}`}
+      />
     </button>
   );
 }
 
 export default function UniversityServices() {
   const navigate = useNavigate();
+  const { language } = useLanguage();
+
+  const isArabic = language === "ar";
+  const t = translations[isArabic ? "ar" : "en"];
 
   const isAdmin = hasAnyRole(["Admin"]);
   const isStudent = hasAnyRole(["Student"]);
 
   const [categories, setCategories] = useState([]);
   const [services, setServices] = useState([]);
-  const [activeTab, setActiveTab] = useState("All Services");
+  const [activeTab, setActiveTab] = useState("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -188,7 +332,7 @@ export default function UniversityServices() {
         setServices(servicesData.flat());
       } catch (err) {
         if (!cancelled) {
-          setError(err.message || "Failed to load university services.");
+          setError(err.message || t.loadError);
         }
       } finally {
         if (!cancelled) {
@@ -202,17 +346,25 @@ export default function UniversityServices() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [t.loadError]);
 
   const tabs = [
-    "All Services",
-    ...categories.map((category) => category.name),
+    {
+      id: "all",
+      label: t.allServices,
+    },
+    ...categories.map((category) => ({
+      id: category.id,
+      label: translateCategory(category.name, isArabic),
+    })),
   ];
 
   const visibleServices =
-    activeTab === "All Services"
+    activeTab === "all"
       ? services
-      : services.filter((service) => service.categoryName === activeTab);
+      : services.filter(
+          (service) => String(service.categoryId) === String(activeTab)
+        );
 
   const handleService = (service) => {
     navigate(`/university-services/${service.id}`);
@@ -227,24 +379,27 @@ export default function UniversityServices() {
   };
 
   return (
-    <div className="us-root">
+    <div className="us-root" dir={isArabic ? "rtl" : "ltr"}>
       <div className="us-page">
         <PageHeader
           isAdmin={isAdmin}
           isStudent={isStudent}
           onManageRequests={handleManageRequests}
           onMyRequests={handleMyRequests}
+          t={t}
         />
 
-        <Hero />
+        <Hero t={t} />
 
         <FilterTabs
           items={tabs}
           active={activeTab}
           onChange={setActiveTab}
+          isArabic={isArabic}
+          label={t.filterLabel}
         />
 
-        {loading && <p>Loading university services...</p>}
+        {loading && <p>{t.loading}</p>}
 
         {error && <p role="alert">{error}</p>}
 
@@ -256,10 +411,11 @@ export default function UniversityServices() {
                   key={service.id}
                   service={service}
                   onClick={handleService}
+                  isArabic={isArabic}
                 />
               ))
             ) : (
-              <p>No services available in this category.</p>
+              <p>{t.empty}</p>
             )}
           </div>
         )}

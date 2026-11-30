@@ -1,32 +1,59 @@
+
+function normalizeRoles(roles) {
+  if (!roles) return [];
+
+  const values = Array.isArray(roles) ? roles : [roles];
+
+  return values
+    .map((role) => String(role).trim())
+    .filter(Boolean);
+}
+
 export function getCurrentUserRoles() {
   const rawUser = localStorage.getItem('user');
+
   if (rawUser) {
     try {
       const parsed = JSON.parse(rawUser);
-      const roles =
-        parsed?.roles ||
-        parsed?.user?.roles ||
-        (parsed?.role ? [parsed.role] : []);
 
-      if (Array.isArray(roles) && roles.length > 0) {
-        return roles.map((r) => String(r).trim());
-      }
+      const roles =
+        normalizeRoles(parsed?.roles).length > 0
+          ? parsed.roles
+          : normalizeRoles(parsed?.user?.roles).length > 0
+            ? parsed.user.roles
+            : parsed?.role || parsed?.user?.role;
+
+      const normalized = normalizeRoles(roles);
+
+      if (normalized.length > 0) return normalized;
     } catch {
+      // Continue with token fallback
     }
   }
 
   const token = localStorage.getItem('accessToken') || '';
+
   if (token && token.split('.').length === 3) {
     try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
+      const payloadPart = token.split('.')[1];
+      const base64 = payloadPart.replace(/-/g, '+').replace(/_/g, '/');
+      const padded = base64.padEnd(
+        base64.length + ((4 - (base64.length % 4)) % 4),
+        '='
+      );
+
+      const payload = JSON.parse(atob(padded));
+
       const claimRole =
         payload['role'] ||
         payload['roles'] ||
-        payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'];
+        payload[
+          'http://schemas.microsoft.com/ws/2008/06/identity/claims/role'
+        ];
 
-      if (Array.isArray(claimRole)) return claimRole.map(String);
-      if (typeof claimRole === 'string' && claimRole) return [claimRole];
+      return normalizeRoles(claimRole);
     } catch {
+      // Invalid token payload
     }
   }
 
@@ -34,9 +61,13 @@ export function getCurrentUserRoles() {
 }
 
 export function hasAnyRole(allowedRoles = []) {
-  if (!allowedRoles || allowedRoles.length === 0) return true;
-  const userRoles = getCurrentUserRoles().map((r) => r.toLowerCase());
+  if (!allowedRoles.length) return true;
+
+  const userRoles = getCurrentUserRoles().map((role) =>
+    role.toLowerCase()
+  );
+
   return allowedRoles.some((role) =>
-    userRoles.includes(String(role).toLowerCase())
+    userRoles.includes(String(role).trim().toLowerCase())
   );
 }
