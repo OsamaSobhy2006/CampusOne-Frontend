@@ -69,14 +69,6 @@ function Navbar({ language, setLanguage }) {
           setLanguage={setLanguage}
         />
 
-        <button
-          type="button"
-          className="navbar-notification"
-          aria-label={isArabic ? 'الإشعارات' : 'Notifications'}
-        >
-          <Bell size={19} strokeWidth={1.8} />
-        </button>
-
         <div className="navbar-user">
           <div className="navbar-avatar">
             {initials || 'U'}

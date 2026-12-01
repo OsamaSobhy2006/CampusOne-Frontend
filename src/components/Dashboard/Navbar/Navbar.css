@@ -47,19 +47,6 @@
   flex-shrink: 0;
 }
 
-.navbar-notification {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: #18365F;
-  cursor: pointer;
-}
 
 .navbar-user {
   display: flex;
