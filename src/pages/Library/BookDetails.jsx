@@ -1,3 +1,4 @@
+
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router";
 import {
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { useLanguage } from "../../context/LanguageContext";
+import { hasAnyRole } from "../../utils/authRoles";
 import "./BookDetails.css";
 
 const API_ORIGIN = "https://localhost:7125";
@@ -162,6 +164,9 @@ const BookDetails = () => {
   const t = translations[language] || translations.en;
   const isArabic = language === "ar";
 
+  // Check current user's role
+  const isAdminUser = hasAnyRole(["Admin"]);
+
   const [book, setBook] = useState(null);
   const [borrowStatus, setBorrowStatus] = useState(null);
 
@@ -180,8 +185,6 @@ const BookDetails = () => {
       setLoading(true);
 
       const [bookResponse, statusResponse] = await Promise.all([
-        authenticatedFetch(`/Books/${id}`),
-        authenticatedFetch(`/Borrow/status/${id}`),
         authenticatedFetch(`/Books/${id}`),
         authenticatedFetch(`/Borrow/status/${id}`),
       ]);
@@ -306,7 +309,6 @@ const BookDetails = () => {
       setBorrowing(true);
       setMessage(null);
 
-
       const response = await authenticatedFetch(
         `/Borrow/request/${id}`,
         {
@@ -352,7 +354,6 @@ const BookDetails = () => {
 
       setReturning(true);
       setMessage(null);
-
 
       const response = await authenticatedFetch(
         `/Borrow/return/${borrowStatus.id}`,
@@ -400,7 +401,6 @@ const BookDetails = () => {
 
       setPayingFine(true);
       setMessage(null);
-
 
       const response = await authenticatedFetch(
         `/Borrow/create-checkout-session/${borrowStatus.id}`,
@@ -593,8 +593,7 @@ const BookDetails = () => {
             </p>
           </div>
 
-          {/* Personal Borrow Information
-              Keep visible after return for the owner */}
+          {/* Personal Borrow Information */}
           {borrowStatus?.id && (
             <div className="borrow-info">
               {borrowDate && (
@@ -629,7 +628,7 @@ const BookDetails = () => {
             </div>
           )}
 
-          {/* Fine: visible to the owner even after returning */}
+          {/* Fine */}
           {borrowStatus?.id && fineAmount > 0 && (
             <div className="fine-warning-box">
               {isFinePaid ? (
@@ -667,23 +666,25 @@ const BookDetails = () => {
           {/* Actions */}
           <div className="book-actions">
 
-            {/* Borrow button: only when globally available */}
-            <button
-              className="btn-borrow"
-              onClick={handleBorrow}
-              disabled={borrowing || !isBookAvailable}
-            >
-              <BookOpen size={18} />
+            {/* Borrow button: hidden for Admin */}
+            {!isAdminUser && (
+              <button
+                className="btn-borrow"
+                onClick={handleBorrow}
+                disabled={borrowing || !isBookAvailable}
+              >
+                <BookOpen size={18} />
 
-              {!isBookAvailable
-                ? t.borrowed
-                : borrowing
-                ? t.borrowing
-                : t.borrowBook}
-            </button>
+                {!isBookAvailable
+                  ? t.borrowed
+                  : borrowing
+                  ? t.borrowing
+                  : t.borrowBook}
+              </button>
+            )}
 
-            {/* Return button: only for the current borrower */}
-            {canReturnBook && (
+            {/* Return button: hidden for Admin */}
+            {!isAdminUser && canReturnBook && (
               <button
                 className="btn-borrow"
                 onClick={handleReturnBook}
@@ -697,7 +698,7 @@ const BookDetails = () => {
               </button>
             )}
 
-            {/* Read PDF */}
+            {/* Read PDF: visible for everyone */}
             <button
               className="btn-read"
               onClick={handleReadOnline}
