@@ -1,15 +1,17 @@
-
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, useNavigate, useParams } from 'react-router';
 import toast, { Toaster } from 'react-hot-toast';
 
 import {
     ArrowRight,
+    ChevronDown,
     ChevronRight,
     HelpCircle,
     Lock,
+    Send,
     Shield,
     User,
+    X,
 } from 'lucide-react';
 
 import {
@@ -19,9 +21,76 @@ import {
     getProfilePictureUrl,
 } from '../../services/authService';
 
+import {
+    sendSupportMessage,
+    getMySupportMessages,
+} from '../../services/supportService';
+
 import { useLanguage } from '../../context/LanguageContext';
 
 import './Settings.css';
+
+const FAQ_DATA = {
+    en: [
+        {
+            q: 'How do I register for campus events or join clubs?',
+            a: 'Go to Events or Clubs from the sidebar, open the item you are interested in, and use the register or join action available for your account.',
+        },
+        {
+            q: 'How can I check book availability and borrow books from the library?',
+            a: 'Open Library from the sidebar to browse books, check availability status, and submit a borrow request.',
+        },
+        {
+            q: 'How does the CampusOne AI Assistant answer questions?',
+            a: 'The AI Assistant uses official university regulations/documents along with live campus data like events, announcements, clubs, study groups, library books, and marketplace items.',
+        },
+        {
+            q: 'Why are some of my profile details read-only?',
+            a: 'Core academic and identity fields such as university email, faculty, department, and academic year are managed by the university.',
+        },
+    ],
+    ar: [
+        {
+            q: 'ازاي أسجل في الفعاليات أو أنضم للأندية الطلابية؟',
+            a: 'افتح قسم Events أو Clubs من القائمة الجانبية، واختر العنصر المطلوب واستخدم زر التسجيل أو الانضمام المتاح لحسابك.',
+        },
+        {
+            q: 'ازاي أعرف الكتب المتاحة وأطلب استعارة من المكتبة؟',
+            a: 'افتح قسم Library من القائمة الجانبية لتصفح الكتب ومعرفة حالتها وتقديم طلب استعارة.',
+        },
+        {
+            q: 'مساعد CampusOne الذكي بيجيب معلوماته منين؟',
+            a: 'المساعد الذكي يعتمد على اللوائح والوثائق الجامعية بالإضافة إلى البيانات الحية من المنصة مثل الفعاليات، الإعلانات، الأندية، مجموعات الدراسة، المكتبة، والماركت بليس.',
+        },
+        {
+            q: 'ليه بعض بيانات الملف الشخصي للقراءة فقط؟',
+            a: 'البيانات الأكاديمية والأساسية مثل البريد الجامعي والكلية والقسم والسنة الدراسية تتم إدارتها بواسطة الجامعة.',
+        },
+    ],
+};
+
+const HELP_CENTER_SECTIONS = {
+    en: [
+        { title: 'Events', desc: 'Browse upcoming campus events and manage registrations.', to: '/events' },
+        { title: 'Announcements', desc: 'Read official notices and important university updates.', to: '/announcements' },
+        { title: 'Clubs', desc: 'Explore active student clubs and meeting details.', to: '/clubs' },
+        { title: 'Study Groups', desc: 'Find or create study groups with classmates.', to: '/study-groups' },
+        { title: 'Library', desc: 'Search books and manage borrowing requests.', to: '/library' },
+        { title: 'Marketplace', desc: 'Buy, sell, or browse student listings.', to: '/sales' },
+        { title: 'Lost & Found', desc: 'Report or check lost and found items on campus.', to: '/lost-found' },
+        { title: 'AI Assistant', desc: 'Ask questions about regulations and campus info.', to: '/ai-assistant' },
+    ],
+    ar: [
+        { title: 'الفعاليات (Events)', desc: 'تصفح الفعاليات الجامعية القادمة وتابع التسجيل.', to: '/events' },
+        { title: 'الإعلانات (Announcements)', desc: 'اطلع على الإعلانات والتنبيهات الرسمية.', to: '/announcements' },
+        { title: 'الأندية (Clubs)', desc: 'استعرض الأندية الطلابية النشطة ومواعيدها.', to: '/clubs' },
+        { title: 'مجموعات الدراسة (Study Groups)', desc: 'ابحث عن مجموعات دراسة أو أنشئ مجموعة جديدة.', to: '/study-groups' },
+        { title: 'المكتبة (Library)', desc: 'ابحث عن الكتب وتابع طلبات الاستعارة.', to: '/library' },
+        { title: 'الماركت بليس (Marketplace)', desc: 'تصفح أو اعرض منتجات للبيع بين الطلاب.', to: '/sales' },
+        { title: 'المفقودات (Lost & Found)', desc: 'أبلغ عن مفقود أو موجود أو راجع البلاغات.', to: '/lost-found' },
+        { title: 'المساعد الذكي (AI Assistant)', desc: 'اسأل عن اللوائح الجامعية وخدمات المنصة.', to: '/ai-assistant' },
+    ],
+};
 
 const translations = {
     en: {
@@ -74,9 +143,29 @@ const translations = {
         faq: 'Frequently Asked Questions',
         faqDescription: 'Find answers to common questions about CampusOne.',
         contactSupport: 'Contact Support',
-        supportDescription: 'Get help from the CampusOne support team.',
+        supportDescription: 'Send a message directly to the admin and view their reply.',
         helpCenter: 'Help Center',
         helpCenterDescription: 'Learn more about using CampusOne features.',
+
+        back: 'Back',
+        close: 'Close',
+        cancel: 'Cancel',
+        subjectLabel: 'Subject',
+        subjectPlaceholder: 'Enter message subject',
+        messageLabel: 'Message',
+        messagePlaceholder: 'Write your message to the admin...',
+        sendMessage: 'Send Message',
+        sendingMessage: 'Sending...',
+        yourMessages: 'Your Support Messages',
+        loadingMessages: 'Loading your messages...',
+        noMessages: 'No support messages sent yet.',
+        statusOpen: 'Open',
+        statusReplied: 'Replied',
+        adminReplyLabel: 'Admin Reply',
+        pendingReply: 'Waiting for admin reply...',
+        supportFieldsRequired: 'Please enter both subject and message.',
+        supportSentSuccess: 'Your message has been sent to the admin.',
+        supportSentError: 'Unable to send your message.',
 
         invalidImageType: 'Only JPG and PNG images are allowed.',
         imageTooLarge: 'Image size must not exceed 2MB.',
@@ -86,9 +175,6 @@ const translations = {
         passwordsMismatch: 'New passwords do not match.',
         passwordSuccess: 'Password changed successfully.',
         passwordError: 'Unable to change password.',
-        faqSoon: 'FAQ section will be available soon.',
-        supportOpened: 'Support request opened.',
-        helpSoon: 'CampusOne Help Center is coming soon.',
         profileManaged: 'Your profile information is managed by the university.',
     },
 
@@ -142,9 +228,29 @@ const translations = {
         faq: 'الأسئلة الشائعة',
         faqDescription: 'اعثر على إجابات للأسئلة الشائعة حول CampusOne.',
         contactSupport: 'تواصل مع الدعم',
-        supportDescription: 'احصل على المساعدة من فريق دعم CampusOne.',
+        supportDescription: 'أرسل رسالة مباشرة للإدارة واطلع على رد الأدمن.',
         helpCenter: 'مركز المساعدة',
         helpCenterDescription: 'تعرف على المزيد حول استخدام مميزات CampusOne.',
+
+        back: 'رجوع',
+        close: 'إغلاق',
+        cancel: 'إلغاء',
+        subjectLabel: 'الموضوع',
+        subjectPlaceholder: 'اكتب عنوان الرسالة',
+        messageLabel: 'الرسالة',
+        messagePlaceholder: 'اكتب رسالتك للأدمن...',
+        sendMessage: 'إرسال الرسالة',
+        sendingMessage: 'جاري الإرسال...',
+        yourMessages: 'رسائلك المرسلة للدعم',
+        loadingMessages: 'جاري تحميل رسائلك...',
+        noMessages: 'لم ترسل أي رسائل دعم بعد.',
+        statusOpen: 'قيد الانتظار',
+        statusReplied: 'تم الرد',
+        adminReplyLabel: 'رد الأدمن',
+        pendingReply: 'في انتظار رد الأدمن...',
+        supportFieldsRequired: 'من فضلك اكتب الموضوع ونص الرسالة.',
+        supportSentSuccess: 'تم إرسال رسالتك إلى الأدمن بنجاح.',
+        supportSentError: 'تعذر إرسال الرسالة.',
 
         invalidImageType: 'يُسمح فقط بصور JPG و PNG.',
         imageTooLarge: 'يجب ألا يتجاوز حجم الصورة 2MB.',
@@ -154,9 +260,6 @@ const translations = {
         passwordsMismatch: 'كلمتا المرور الجديدتان غير متطابقتين.',
         passwordSuccess: 'تم تغيير كلمة المرور بنجاح.',
         passwordError: 'تعذر تغيير كلمة المرور.',
-        faqSoon: 'قسم الأسئلة الشائعة سيكون متاحًا قريبًا.',
-        supportOpened: 'تم فتح طلب الدعم.',
-        helpSoon: 'مركز مساعدة CampusOne سيكون متاحًا قريبًا.',
         profileManaged: 'تتم إدارة بيانات ملفك الشخصي بواسطة الجامعة.',
     },
 };
@@ -192,6 +295,16 @@ function Settings() {
         confirm: '',
     });
 
+    const [helpView, setHelpView] = useState('menu'); // 'menu' | 'faq' | 'center'
+    const [openFaqIdx, setOpenFaqIdx] = useState(0);
+
+    const [supportModalOpen, setSupportModalOpen] = useState(false);
+    const [supportSubject, setSupportSubject] = useState('');
+    const [supportMessage, setSupportMessage] = useState('');
+    const [sendingSupport, setSendingSupport] = useState(false);
+    const [myMessages, setMyMessages] = useState([]);
+    const [loadingMessages, setLoadingMessages] = useState(false);
+
     useEffect(() => {
         let active = true;
 
@@ -221,6 +334,46 @@ function Settings() {
             active = false;
         };
     }, []);
+
+    const loadMySupport = async () => {
+        try {
+            setLoadingMessages(true);
+            const list = await getMySupportMessages();
+            setMyMessages(Array.isArray(list) ? list : []);
+        } catch (error) {
+            toast.error(error.message || t.supportSentError);
+        } finally {
+            setLoadingMessages(false);
+        }
+    };
+
+    useEffect(() => {
+        if (section === 'help') {
+            loadMySupport();
+        }
+    }, [section]);
+
+    const handleSendSupport = async (e) => {
+        e.preventDefault();
+        if (!supportSubject.trim() || !supportMessage.trim()) {
+            toast.error(t.supportFieldsRequired);
+            return;
+        }
+
+        try {
+            setSendingSupport(true);
+            await sendSupportMessage(supportSubject.trim(), supportMessage.trim());
+            setSupportSubject('');
+            setSupportMessage('');
+            setSupportModalOpen(false);
+            toast.success(t.supportSentSuccess);
+            await loadMySupport();
+        } catch (error) {
+            toast.error(error.message || t.supportSentError);
+        } finally {
+            setSendingSupport(false);
+        }
+    };
 
     const profileImageUrl = user?.id
         ? getProfilePictureUrl(user.id, imageVersion)
@@ -504,52 +657,184 @@ function Settings() {
         </div>
     );
 
-    const renderHelp = () => (
-        <div className="settings-panel">
-            <div className="settings-panel-header">
-                <div>
-                    <span>{t.helpSupport}</span>
-                    <p>{t.helpCenterDescription}</p>
+    const renderFaqView = () => {
+        const faqs = FAQ_DATA[isArabic ? 'ar' : 'en'];
+        return (
+            <div>
+                <div className="settings-panel-header">
+                    <div>
+                        <span>{t.faq}</span>
+                        <p>{t.faqDescription}</p>
+                    </div>
+                    <button
+                        type="button"
+                        className="help-back-btn"
+                        onClick={() => setHelpView('menu')}
+                    >
+                        {t.back}
+                    </button>
+                </div>
+
+                <div className="faq-list">
+                    {faqs.map((item, idx) => {
+                        const isOpen = openFaqIdx === idx;
+                        return (
+                            <div key={item.q} className="faq-item">
+                                <button
+                                    type="button"
+                                    className="faq-question"
+                                    onClick={() => setOpenFaqIdx(isOpen ? -1 : idx)}
+                                >
+                                    <span>{item.q}</span>
+                                    <ChevronDown
+                                        size={16}
+                                        style={{
+                                            transform: isOpen ? 'rotate(180deg)' : 'none',
+                                            transition: 'transform 0.2s ease',
+                                        }}
+                                    />
+                                </button>
+                                {isOpen && <div className="faq-answer">{item.a}</div>}
+                            </div>
+                        );
+                    })}
                 </div>
             </div>
+        );
+    };
 
-            <div className="help-options">
-                <button
-                    type="button"
-                    className="help-card"
-                    onClick={() => toast(t.faqSoon)}
-                >
+    const renderHelpCenterView = () => {
+        const sections = HELP_CENTER_SECTIONS[isArabic ? 'ar' : 'en'];
+        return (
+            <div>
+                <div className="settings-panel-header">
                     <div>
-                        <strong>{t.faq}</strong>
-                        <span>{t.faqDescription}</span>
+                        <span>{t.helpCenter}</span>
+                        <p>{t.helpCenterDescription}</p>
                     </div>
-                    <ChevronRight size={19} strokeWidth={1.8} />
-                </button>
+                    <button
+                        type="button"
+                        className="help-back-btn"
+                        onClick={() => setHelpView('menu')}
+                    >
+                        {t.back}
+                    </button>
+                </div>
 
-                <button
-                    type="button"
-                    className="help-card"
-                    onClick={() => toast.success(t.supportOpened)}
-                >
-                    <div>
-                        <strong>{t.contactSupport}</strong>
-                        <span>{t.supportDescription}</span>
-                    </div>
-                    <ChevronRight size={19} strokeWidth={1.8} />
-                </button>
-
-                <button
-                    type="button"
-                    className="help-card"
-                    onClick={() => toast(t.helpSoon)}
-                >
-                    <div>
-                        <strong>{t.helpCenter}</strong>
-                        <span>{t.helpCenterDescription}</span>
-                    </div>
-                    <ChevronRight size={19} strokeWidth={1.8} />
-                </button>
+                <div className="help-center-grid">
+                    {sections.map((sec) => (
+                        <button
+                            key={sec.to}
+                            type="button"
+                            className="help-center-card"
+                            onClick={() => navigate(sec.to)}
+                        >
+                            <strong>{sec.title}</strong>
+                            <span>{sec.desc}</span>
+                        </button>
+                    ))}
+                </div>
             </div>
+        );
+    };
+
+    const renderHelp = () => (
+        <div className="settings-panel">
+            {helpView === 'faq' ? (
+                renderFaqView()
+            ) : helpView === 'center' ? (
+                renderHelpCenterView()
+            ) : (
+                <>
+                    <div className="settings-panel-header">
+                        <div>
+                            <span>{t.helpSupport}</span>
+                            <p>{t.helpCenterDescription}</p>
+                        </div>
+                    </div>
+
+                    <div className="help-options">
+                        <button
+                            type="button"
+                            className="help-card"
+                            onClick={() => setHelpView('faq')}
+                        >
+                            <div>
+                                <strong>{t.faq}</strong>
+                                <span>{t.faqDescription}</span>
+                            </div>
+                            <ChevronRight size={19} strokeWidth={1.8} />
+                        </button>
+
+                        <button
+                            type="button"
+                            className="help-card"
+                            onClick={() => setSupportModalOpen(true)}
+                        >
+                            <div>
+                                <strong>{t.contactSupport}</strong>
+                                <span>{t.supportDescription}</span>
+                            </div>
+                            <ChevronRight size={19} strokeWidth={1.8} />
+                        </button>
+
+                        <button
+                            type="button"
+                            className="help-card"
+                            onClick={() => setHelpView('center')}
+                        >
+                            <div>
+                                <strong>{t.helpCenter}</strong>
+                                <span>{t.helpCenterDescription}</span>
+                            </div>
+                            <ChevronRight size={19} strokeWidth={1.8} />
+                        </button>
+                    </div>
+
+                    <div className="support-history">
+                        <h4>{t.yourMessages}</h4>
+                        {loadingMessages ? (
+                            <p className="settings-loading">{t.loadingMessages}</p>
+                        ) : myMessages.length === 0 ? (
+                            <p className="settings-loading">{t.noMessages}</p>
+                        ) : (
+                            <div className="support-list">
+                                {myMessages.map((msg) => (
+                                    <div key={msg.id} className="support-item-card">
+                                        <div className="support-item-head">
+                                            <strong>{msg.subject}</strong>
+                                            <span
+                                                className={`support-badge ${
+                                                    msg.status === 'Replied'
+                                                        ? 'is-replied'
+                                                        : 'is-open'
+                                                }`}
+                                            >
+                                                {msg.status === 'Replied'
+                                                    ? t.statusReplied
+                                                    : t.statusOpen}
+                                            </span>
+                                        </div>
+
+                                        <p className="support-item-body">{msg.message}</p>
+
+                                        {msg.adminReply ? (
+                                            <div className="support-reply-box">
+                                                <strong>{t.adminReplyLabel}:</strong>
+                                                <p>{msg.adminReply}</p>
+                                            </div>
+                                        ) : (
+                                            <small className="support-pending">
+                                                {t.pendingReply}
+                                            </small>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                </>
+            )}
         </div>
     );
 
@@ -598,6 +883,9 @@ function Settings() {
                             <NavLink
                                 key={item.key}
                                 to={`/settings/${item.key}`}
+                                onClick={() => {
+                                    if (item.key === 'help') setHelpView('menu');
+                                }}
                                 className={({ isActive }) =>
                                     `settings-nav-item ${
                                         isActive ||
@@ -684,7 +972,11 @@ function Settings() {
                         <button
                             type="button"
                             className="side-action-button"
-                            onClick={() => navigate('/settings/help')}
+                            onClick={() => {
+                                setHelpView('menu');
+                                navigate('/settings/help');
+                                setSupportModalOpen(true);
+                            }}
                         >
                             <HelpCircle size={17} strokeWidth={1.8} />
                             <span>{t.contactSupport}</span>
@@ -693,6 +985,71 @@ function Settings() {
                     </div>
                 </aside>
             </div>
+
+            {supportModalOpen && (
+                <div
+                    className="support-modal-backdrop"
+                    role="dialog"
+                    aria-modal="true"
+                >
+                    <div className="support-modal">
+                        <div className="support-modal-header">
+                            <h3>{t.contactSupport}</h3>
+                            <button
+                                type="button"
+                                className="support-modal-close"
+                                onClick={() => setSupportModalOpen(false)}
+                                aria-label={t.close}
+                            >
+                                <X size={18} />
+                            </button>
+                        </div>
+
+                        <form className="support-modal-form" onSubmit={handleSendSupport}>
+                            <div className="settings-field">
+                                <label>{t.subjectLabel}</label>
+                                <input
+                                    type="text"
+                                    value={supportSubject}
+                                    onChange={(e) => setSupportSubject(e.target.value)}
+                                    placeholder={t.subjectPlaceholder}
+                                    required
+                                />
+                            </div>
+
+                            <div className="settings-field">
+                                <label>{t.messageLabel}</label>
+                                <textarea
+                                    rows={4}
+                                    value={supportMessage}
+                                    onChange={(e) => setSupportMessage(e.target.value)}
+                                    placeholder={t.messagePlaceholder}
+                                    required
+                                />
+                            </div>
+
+                            <div className="support-modal-actions">
+                                <button
+                                    type="button"
+                                    className="help-back-btn"
+                                    onClick={() => setSupportModalOpen(false)}
+                                >
+                                    {t.cancel}
+                                </button>
+                                <button
+                                    type="submit"
+                                    className="save-settings-button"
+                                    style={{ marginTop: 0 }}
+                                    disabled={sendingSupport}
+                                >
+                                    <Send size={15} strokeWidth={1.8} />
+                                    {sendingSupport ? t.sendingMessage : t.sendMessage}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

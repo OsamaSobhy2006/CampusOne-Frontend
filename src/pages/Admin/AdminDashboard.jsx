@@ -8,6 +8,8 @@ import {
   PackageSearch,
   Siren,
   BookOpenCheck,
+  MessageSquareReply,
+  Send,
   X,
   CheckCircle2,
 } from "lucide-react";
@@ -18,6 +20,10 @@ import {
   fetchAdminUsers,
   updateAdminUserRole,
 } from "../../services/adminService";
+import {
+  getAllSupportMessages,
+  replySupportMessage,
+} from "../../services/supportService";
 import "./AdminDashboard.css";
 
 const ROLES = ["Student", "Professor", "Staff", "Admin"];
@@ -31,6 +37,9 @@ const COPY = {
     activeLostFound: "Active Lost & Found",
     activeEmergencies: "Open SOS Alerts",
     studyGroups: "Study Groups",
+    supportTicketsKpi: "Support Tickets",
+    openTicketsMeta: "open",
+    goToSupportBtn: "Support Messages",
     usersSection: "Users Management",
     addUserBtn: "Add New User",
     searchPlaceholder: "Search by name, email, or department...",
@@ -58,6 +67,18 @@ const COPY = {
     creating: "Creating User...",
     createSubmit: "Create User",
     close: "Close",
+
+    supportSection: "Support Messages",
+    loadingSupport: "Loading support messages...",
+    noSupportMessages: "No support messages from users yet.",
+    replyPlaceholder: "Write a reply to this user...",
+    sendReply: "Send Reply",
+    sendingReply: "Sending...",
+    replySent: "Reply sent successfully.",
+    statusOpen: "Open",
+    statusReplied: "Replied",
+    adminReplyLabel: "Admin Reply",
+
     roleNames: {
       Student: "Student",
       Professor: "Professor",
@@ -73,6 +94,9 @@ const COPY = {
     activeLostFound: "بلاغات المفقودات النشطة",
     activeEmergencies: "بلاغات الطوارئ المفتوحة",
     studyGroups: "مجموعات الدراسة",
+    supportTicketsKpi: "رسائل الدعم",
+    openTicketsMeta: "مفتوحة",
+    goToSupportBtn: "رسائل الدعم",
     usersSection: "إدارة المستخدمين",
     addUserBtn: "إضافة مستخدم جديد",
     searchPlaceholder: "ابحث بالاسم أو البريد الإلكتروني أو القسم...",
@@ -100,6 +124,18 @@ const COPY = {
     creating: "جاري الإنشاء...",
     createSubmit: "إنشاء الحساب",
     close: "إغلاق",
+
+    supportSection: "رسائل الدعم الفني",
+    loadingSupport: "جاري تحميل رسائل الدعم...",
+    noSupportMessages: "لا توجد رسائل دعم من المستخدمين حالياً.",
+    replyPlaceholder: "اكتب ردك على هذا المستخدم...",
+    sendReply: "إرسال الرد",
+    sendingReply: "جاري الإرسال...",
+    replySent: "تم إرسال الرد بنجاح.",
+    statusOpen: "قيد الانتظار",
+    statusReplied: "تم الرد",
+    adminReplyLabel: "رد الأدمن",
+
     roleNames: {
       Student: "طالب",
       Professor: "أستاذ جامعي",
@@ -155,6 +191,11 @@ export default function AdminDashboard() {
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
 
+  const [supportMessages, setSupportMessages] = useState([]);
+  const [loadingSupport, setLoadingSupport] = useState(true);
+  const [replyDrafts, setReplyDrafts] = useState({});
+  const [replyingId, setReplyingId] = useState(null);
+
   const [modalOpen, setModalOpen] = useState(false);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -168,6 +209,18 @@ export default function AdminDashboard() {
   const [updatingRoleId, setUpdatingRoleId] = useState(null);
   const [feedback, setFeedback] = useState("");
   const [error, setError] = useState("");
+
+  const loadSupport = useCallback(async () => {
+    try {
+      setLoadingSupport(true);
+      const list = await getAllSupportMessages();
+      setSupportMessages(Array.isArray(list) ? list : []);
+    } catch {
+      // ignore if support endpoint not yet migrated
+    } finally {
+      setLoadingSupport(false);
+    }
+  }, []);
 
   const loadAll = useCallback(async () => {
     try {
@@ -189,6 +242,33 @@ export default function AdminDashboard() {
   useEffect(() => {
     loadAll();
   }, [loadAll]);
+
+  useEffect(() => {
+    loadSupport();
+  }, [loadSupport]);
+
+  const scrollToSupport = () => {
+    const el = document.getElementById("admin-support-section");
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const handleSendReply = async (msgId) => {
+    const text = (replyDrafts[msgId] || "").trim();
+    if (!text) return;
+    setError("");
+    setFeedback("");
+    try {
+      setReplyingId(msgId);
+      await replySupportMessage(msgId, text);
+      setReplyDrafts((prev) => ({ ...prev, [msgId]: "" }));
+      setFeedback(t.replySent);
+      await loadSupport();
+    } catch (err) {
+      setError(err.message || "Failed to send reply.");
+    } finally {
+      setReplyingId(null);
+    }
+  };
 
   const handleCreateUser = async (e) => {
     e.preventDefault();
@@ -250,17 +330,35 @@ export default function AdminDashboard() {
     }
   };
 
+  const openTicketsCount = supportMessages.filter(
+    (m) => m.status !== "Replied"
+  ).length;
+
   const dir = lang === "ar" ? "rtl" : "ltr";
 
   return (
     <div className="adm-root" dir={dir} lang={lang}>
       <section className="adm-hero">
-        <div className="adm-hero__badge">
-          <Shield size={30} />
+        <div className="adm-hero__left">
+          <div className="adm-hero__badge">
+            <Shield size={30} />
+          </div>
+          <div>
+            <h1 className="adm-hero__title">{t.title}</h1>
+            <p className="adm-hero__sub">{t.subtitle}</p>
+          </div>
         </div>
-        <div>
-          <h1 className="adm-hero__title">{t.title}</h1>
-          <p className="adm-hero__sub">{t.subtitle}</p>
+
+        <div className="adm-hero__actions">
+          <button
+            type="button"
+            className="adm-hero__btn"
+            onClick={scrollToSupport}
+          >
+            <MessageSquareReply size={16} />
+            <span>{t.goToSupportBtn}</span>
+            <span className="adm-hero__count">{supportMessages.length}</span>
+          </button>
         </div>
       </section>
 
@@ -311,6 +409,28 @@ export default function AdminDashboard() {
             <strong className="adm-kpi__value">
               {overview.totalStudyGroups}
             </strong>
+          </div>
+        </div>
+
+        <div
+          className="adm-kpi adm-kpi--clickable"
+          onClick={scrollToSupport}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") scrollToSupport();
+          }}
+        >
+          <MessageSquareReply
+            size={22}
+            className="adm-kpi__icon adm-kpi__icon--indigo"
+          />
+          <div>
+            <span className="adm-kpi__label">{t.supportTicketsKpi}</span>
+            <strong className="adm-kpi__value">{supportMessages.length}</strong>
+            <small className="adm-kpi__meta">
+              {openTicketsCount} {t.openTicketsMeta}
+            </small>
           </div>
         </div>
       </section>
@@ -417,6 +537,83 @@ export default function AdminDashboard() {
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+      </section>
+
+      <section id="admin-support-section" className="adm-card">
+        <div className="adm-card__header">
+          <div className="adm-card__title-group">
+            <MessageSquareReply size={18} />
+            <h2 className="adm-card__title">{t.supportSection}</h2>
+            <span className="adm-section-count">{supportMessages.length}</span>
+          </div>
+        </div>
+
+        {loadingSupport ? (
+          <p className="adm-empty">{t.loadingSupport}</p>
+        ) : supportMessages.length === 0 ? (
+          <p className="adm-empty">{t.noSupportMessages}</p>
+        ) : (
+          <div className="adm-support-list">
+            {supportMessages.map((msg) => (
+              <div key={msg.id} className="adm-support-item">
+                <div className="adm-support-item__top">
+                  <div>
+                    <strong className="adm-support-item__subject">
+                      {msg.subject}
+                    </strong>
+                    <div className="adm-support-item__meta">
+                      {msg.userFullName} ({msg.userEmail})
+                    </div>
+                  </div>
+                  <span
+                    className={`adm-status-badge ${
+                      msg.status === "Replied"
+                        ? "adm-status-badge--replied"
+                        : "adm-status-badge--open"
+                    }`}
+                  >
+                    {msg.status === "Replied" ? t.statusReplied : t.statusOpen}
+                  </span>
+                </div>
+
+                <p className="adm-support-item__body">{msg.message}</p>
+
+                {msg.adminReply && (
+                  <div className="adm-support-reply">
+                    <strong>{t.adminReplyLabel}:</strong>
+                    <p>{msg.adminReply}</p>
+                  </div>
+                )}
+
+                <div className="adm-support-reply-row">
+                  <input
+                    type="text"
+                    className="adm-select adm-support-input"
+                    placeholder={t.replyPlaceholder}
+                    value={replyDrafts[msg.id] ?? (msg.adminReply || "")}
+                    onChange={(e) =>
+                      setReplyDrafts((prev) => ({
+                        ...prev,
+                        [msg.id]: e.target.value,
+                      }))
+                    }
+                  />
+                  <button
+                    type="button"
+                    className="adm-btn-primary adm-reply-btn"
+                    disabled={replyingId === msg.id}
+                    onClick={() => handleSendReply(msg.id)}
+                  >
+                    <Send size={15} />
+                    <span>
+                      {replyingId === msg.id ? t.sendingReply : t.sendReply}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </section>
