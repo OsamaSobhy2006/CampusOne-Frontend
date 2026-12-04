@@ -1,9 +1,9 @@
-
 import { Routes, Route, Navigate } from 'react-router';
 
 import Welcome from './components/Welcome/Welcome';
 import Login from './components/Login/Login';
-import ForgotPassword from './components/ForgetPassword/ForgetPassword';
+import ForgotPassword from './pages/Auth/ForgotPassword';
+import ResetPassword from './pages/Auth/ResetPassword';
 import Dashboard from './components/Dashboard/DashboardLayout';
 import ProtectedRoute from './components/ProtectedRoute';
 import PublicRoute from './components/PublicRoute';
@@ -44,6 +44,8 @@ function App() {
         <Route path="/welcome" element={<Welcome />} />
         <Route path="/login" element={<Login />} />
         <Route path="/forget-password" element={<ForgotPassword />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
       </Route>
 
       {/* Protected Routes */}

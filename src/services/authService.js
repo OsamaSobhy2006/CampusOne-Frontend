@@ -223,3 +223,35 @@ export function getProfilePictureUrl(userId, version = Date.now()) {
 
     return `${API_BASE_URL}/Auth/profile-picture/${encodeURIComponent(userId)}?v=${version}`;
 }
+
+export async function forgotPassword(email) {
+  const res = await fetch(`${API_BASE_URL}/Auth/forgot-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.message || 'Unable to send password reset email.');
+  }
+  return data;
+}
+
+export async function resetPassword({ email, token, newPassword }) {
+  const res = await fetch(`${API_BASE_URL}/Auth/reset-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, token, newPassword }),
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const errMsg =
+      data.message ||
+      (Array.isArray(data.errors) ? data.errors.join(' ') : '') ||
+      'Unable to reset password.';
+    throw new Error(errMsg);
+  }
+  return data;
+}
