@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router";
 import {
@@ -10,14 +9,18 @@ import {
   AlertCircle,
   RotateCcw,
   AlertTriangle,
+  CalendarDays,
 } from "lucide-react";
 
 import { useLanguage } from "../../context/LanguageContext";
 import { hasAnyRole } from "../../utils/authRoles";
 import "./BookDetails.css";
 
-const API_ORIGIN = "https://localhost:7125";
+const API_ORIGIN = import.meta.env.VITE_API_BASE_URL;
 const API_URL = API_ORIGIN;
+
+const MIN_DURATION_DAYS = 1;
+const MAX_DURATION_DAYS = 30;
 
 const authenticatedFetch = async (endpoint, options = {}) => {
   const token = localStorage.getItem("accessToken");
@@ -49,8 +52,15 @@ const translations = {
     verifyError: "Unable to verify payment.",
     paymentCancelled: "Payment was cancelled.",
     borrowUnavailable: "Book is not available for borrowing.",
-    borrowSuccess: "Book borrowed successfully for 2 days",
+    borrowSuccess: (days) =>
+      `Book borrowed successfully for ${days} ${days === 1 ? "day" : "days"}`,
     borrowError: "An error occurred while borrowing.",
+    invalidDuration: `Please enter a valid number of days between ${MIN_DURATION_DAYS} and ${MAX_DURATION_DAYS}.`,
+    borrowModalTitle: "Borrow Duration",
+    borrowModalQuestion: "How many days would you like to borrow",
+    durationLabel: "Duration (in days)",
+    durationHint: `Enter between ${MIN_DURATION_DAYS} and ${MAX_DURATION_DAYS} days.`,
+    confirmBorrow: "Confirm Borrow",
     borrowRequestNotFound: "Borrow request not found.",
     returnUnavailable: "Unable to return this book.",
     returnSuccess: "Book returned successfully",
@@ -109,8 +119,19 @@ const translations = {
     verifyError: "تعذر التحقق من الدفع.",
     paymentCancelled: "تم إلغاء عملية الدفع.",
     borrowUnavailable: "الكتاب غير متاح للاستعارة.",
-    borrowSuccess: "تمت استعارة الكتاب بنجاح لمدة يومين",
+    borrowSuccess: (days) =>
+      days === 1
+        ? "تمت استعارة الكتاب بنجاح لمدة يوم واحد"
+        : days === 2
+        ? "تمت استعارة الكتاب بنجاح لمدة يومين"
+        : `تمت استعارة الكتاب بنجاح لمدة ${days} أيام`,
     borrowError: "حدث خطأ أثناء استعارة الكتاب.",
+    invalidDuration: `من فضلك أدخل عدد أيام صحيح بين ${MIN_DURATION_DAYS} و ${MAX_DURATION_DAYS} يومًا.`,
+    borrowModalTitle: "مدة الاستعارة",
+    borrowModalQuestion: "كم يومًا تريد استعارة",
+    durationLabel: "المدة (بالأيام)",
+    durationHint: `أدخل رقمًا من ${MIN_DURATION_DAYS} إلى ${MAX_DURATION_DAYS} يومًا.`,
+    confirmBorrow: "تأكيد الاستعارة",
     borrowRequestNotFound: "طلب الاستعارة غير موجود.",
     returnUnavailable: "تعذر إرجاع هذا الكتاب.",
     returnSuccess: "تم إرجاع الكتاب بنجاح",
@@ -176,6 +197,9 @@ const BookDetails = () => {
   const [payingFine, setPayingFine] = useState(false);
 
   const [showPdf, setShowPdf] = useState(false);
+  const [showBorrowModal, setShowBorrowModal] = useState(false);
+  const [durationDays, setDurationDays] = useState("");
+  const [durationError, setDurationError] = useState("");
   const [showReturnModal, setShowReturnModal] = useState(false);
   const [message, setMessage] = useState(null);
 
@@ -303,9 +327,30 @@ const BookDetails = () => {
     };
   }, [id, language]);
 
-  // Borrow book
-  const handleBorrow = async () => {
+  // Open borrow modal so student can set duration
+  const handleOpenBorrowModal = () => {
+    setDurationDays("");
+    setDurationError("");
+    setShowBorrowModal(true);
+  };
+
+  // Borrow book with student-entered durationDays
+  const handleConfirmBorrow = async (e) => {
+    e.preventDefault();
+
+    const parsedDays = Number(durationDays);
+
+    if (
+      !Number.isInteger(parsedDays) ||
+      parsedDays < MIN_DURATION_DAYS ||
+      parsedDays > MAX_DURATION_DAYS
+    ) {
+      setDurationError(t.invalidDuration);
+      return;
+    }
+
     try {
+      setDurationError("");
       setBorrowing(true);
       setMessage(null);
 
@@ -313,6 +358,12 @@ const BookDetails = () => {
         `/Borrow/request/${id}`,
         {
           method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            durationDays: parsedDays,
+          }),
         }
       );
 
@@ -324,13 +375,17 @@ const BookDetails = () => {
         );
       }
 
+      setShowBorrowModal(false);
       await fetchBookDetails();
+
+      const actualDays = data.durationDays ?? parsedDays;
 
       setMessage({
         type: "success",
-        text: t.borrowSuccess,
+        text: data.message || t.borrowSuccess(actualDays),
       });
     } catch (error) {
+      setDurationError(error.message || t.borrowError);
       setMessage({
         type: "error",
         text: error.message || t.borrowError,
@@ -670,7 +725,7 @@ const BookDetails = () => {
             {!isAdminUser && (
               <button
                 className="btn-borrow"
-                onClick={handleBorrow}
+                onClick={handleOpenBorrowModal}
                 disabled={borrowing || !isBookAvailable}
               >
                 <BookOpen size={18} />
@@ -711,6 +766,222 @@ const BookDetails = () => {
           </div>
         </div>
       </div>
+
+      {/* Borrow Duration Pop-up Modal */}
+      {showBorrowModal && (
+        <div
+          onClick={() => {
+            if (!borrowing) setShowBorrowModal(false);
+          }}
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(8, 20, 38, 0.65)",
+            backdropFilter: "blur(5px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "20px",
+            zIndex: 9999,
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="borrow-modal-title"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: "#ffffff",
+              width: "100%",
+              maxWidth: "440px",
+              borderRadius: "20px",
+              padding: "32px",
+              position: "relative",
+              textAlign: "center",
+              boxShadow: "0 20px 60px rgba(0,0,0,0.2)",
+              animation: "returnModalAppear 0.25s ease",
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setShowBorrowModal(false)}
+              disabled={borrowing}
+              aria-label={t.close}
+              style={{
+                position: "absolute",
+                top: "16px",
+                right: isArabic ? "auto" : "16px",
+                left: isArabic ? "16px" : "auto",
+                border: "none",
+                background: "#f1f5f9",
+                width: "34px",
+                height: "34px",
+                borderRadius: "50%",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                cursor: "pointer",
+                color: "#475569",
+              }}
+            >
+              <X size={18} />
+            </button>
+
+            <div
+              style={{
+                width: "72px",
+                height: "72px",
+                borderRadius: "50%",
+                background: "#eef2ff",
+                color: "#4f46e5",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                margin: "0 auto 20px",
+              }}
+            >
+              <CalendarDays size={32} />
+            </div>
+
+            <h2
+              id="borrow-modal-title"
+              style={{
+                color: "#172554",
+                fontSize: "23px",
+                fontWeight: 700,
+                marginBottom: "10px",
+              }}
+            >
+              {t.borrowModalTitle}
+            </h2>
+
+            <p
+              style={{
+                color: "#64748b",
+                fontSize: "15px",
+                lineHeight: 1.7,
+                marginBottom: "20px",
+              }}
+            >
+              {t.borrowModalQuestion}{" "}
+              <strong style={{ color: "#334155" }}>
+                {book.title}
+              </strong>
+              {isArabic ? "؟" : "?"}
+            </p>
+
+            <form onSubmit={handleConfirmBorrow}>
+              <div
+                style={{
+                  textAlign: isArabic ? "right" : "left",
+                  marginBottom: "18px",
+                }}
+              >
+                <label
+                  htmlFor="borrow-duration-input"
+                  style={{
+                    display: "block",
+                    color: "#1e293b",
+                    fontSize: "14px",
+                    fontWeight: 600,
+                    marginBottom: "8px",
+                  }}
+                >
+                  {t.durationLabel} *
+                </label>
+
+                <input
+                  id="borrow-duration-input"
+                  type="number"
+                  min={MIN_DURATION_DAYS}
+                  max={MAX_DURATION_DAYS}
+                  step={1}
+                  value={durationDays}
+                  onChange={(e) => {
+                    setDurationDays(e.target.value);
+                    if (durationError) setDurationError("");
+                  }}
+                  placeholder={isArabic ? "مثال: 5" : "e.g. 5"}
+                  required
+                  autoFocus
+                  style={{
+                    width: "100%",
+                    padding: "12px 14px",
+                    border: `1px solid ${durationError ? "#ef4444" : "#cbd5e1"}`,
+                    borderRadius: "10px",
+                    fontSize: "15px",
+                    color: "#0f172a",
+                    outline: "none",
+                    boxSizing: "border-box",
+                  }}
+                />
+
+                <small
+                  style={{
+                    display: "block",
+                    marginTop: "6px",
+                    color: durationError ? "#dc2626" : "#64748b",
+                    fontSize: "12.5px",
+                  }}
+                >
+                  {durationError || t.durationHint}
+                </small>
+              </div>
+
+              <div
+                style={{
+                  display: "flex",
+                  gap: "12px",
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setShowBorrowModal(false)}
+                  disabled={borrowing}
+                  style={{
+                    flex: 1,
+                    padding: "13px",
+                    border: "1px solid #e2e8f0",
+                    borderRadius: "10px",
+                    background: "#ffffff",
+                    color: "#475569",
+                    fontWeight: 600,
+                    cursor: borrowing ? "not-allowed" : "pointer",
+                  }}
+                >
+                  {t.cancel}
+                </button>
+
+                <button
+                  type="submit"
+                  disabled={borrowing}
+                  style={{
+                    flex: 1,
+                    padding: "13px",
+                    border: "none",
+                    borderRadius: "10px",
+                    background: "#4f46e5",
+                    color: "#ffffff",
+                    fontWeight: 600,
+                    cursor: borrowing ? "not-allowed" : "pointer",
+                    opacity: borrowing ? 0.7 : 1,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: "8px",
+                  }}
+                >
+                  <BookOpen size={17} />
+
+                  {borrowing
+                    ? t.borrowing
+                    : t.confirmBorrow}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Return Confirmation Modal */}
       {showReturnModal && (
@@ -916,21 +1187,6 @@ const BookDetails = () => {
           )}
         </div>
       )}
-
-      <style>
-        {`
-          @keyframes returnModalAppear {
-            from {
-              opacity: 0;
-              transform: translateY(15px) scale(0.97);
-            }
-            to {
-              opacity: 1;
-              transform: translateY(0) scale(1);
-            }
-          }
-        `}
-      </style>
     </div>
   );
 };
