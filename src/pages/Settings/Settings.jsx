@@ -27,6 +27,7 @@ import {
 } from '../../services/supportService';
 
 import { useLanguage } from '../../context/LanguageContext';
+import { hasAnyRole } from '../../utils/authRoles';
 
 import './Settings.css';
 
@@ -144,6 +145,9 @@ const translations = {
         faqDescription: 'Find answers to common questions about CampusOne.',
         contactSupport: 'Contact Support',
         supportDescription: 'Send a message directly to the admin and view their reply.',
+        manageSupportTitle: 'Support Tickets Management',
+        manageSupportDescription: 'View and reply to user support messages from the Admin Dashboard.',
+        openAdminDashboard: 'Open Admin Dashboard',
         helpCenter: 'Help Center',
         helpCenterDescription: 'Learn more about using CampusOne features.',
 
@@ -229,6 +233,9 @@ const translations = {
         faqDescription: 'اعثر على إجابات للأسئلة الشائعة حول CampusOne.',
         contactSupport: 'تواصل مع الدعم',
         supportDescription: 'أرسل رسالة مباشرة للإدارة واطلع على رد الأدمن.',
+        manageSupportTitle: 'إدارة رسائل الدعم',
+        manageSupportDescription: 'استعرض رسائل الدعم الواردة من المستخدمين ورد عليها من لوحة الإدارة.',
+        openAdminDashboard: 'فتح لوحة الإدارة',
         helpCenter: 'مركز المساعدة',
         helpCenterDescription: 'تعرف على المزيد حول استخدام مميزات CampusOne.',
 
@@ -283,6 +290,8 @@ function Settings() {
     const isArabic = language === 'ar';
     const t = translations[isArabic ? 'ar' : 'en'];
 
+    const isAdmin = hasAnyRole(['Admin']);
+
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
     const [uploading, setUploading] = useState(false);
@@ -304,6 +313,12 @@ function Settings() {
     const [sendingSupport, setSendingSupport] = useState(false);
     const [myMessages, setMyMessages] = useState([]);
     const [loadingMessages, setLoadingMessages] = useState(false);
+
+    useEffect(() => {
+        if (isAdmin && supportModalOpen) {
+            setSupportModalOpen(false);
+        }
+    }, [isAdmin, supportModalOpen]);
 
     useEffect(() => {
         let active = true;
@@ -336,6 +351,11 @@ function Settings() {
     }, []);
 
     const loadMySupport = async () => {
+        if (isAdmin) {
+            setMyMessages([]);
+            return;
+        }
+
         try {
             setLoadingMessages(true);
             const list = await getMySupportMessages();
@@ -348,13 +368,15 @@ function Settings() {
     };
 
     useEffect(() => {
-        if (section === 'help') {
+        if (section === 'help' && !isAdmin) {
             loadMySupport();
         }
-    }, [section]);
+    }, [section, isAdmin]);
 
     const handleSendSupport = async (e) => {
         e.preventDefault();
+        if (isAdmin) return;
+
         if (!supportSubject.trim() || !supportMessage.trim()) {
             toast.error(t.supportFieldsRequired);
             return;
@@ -766,17 +788,33 @@ function Settings() {
                             <ChevronRight size={19} strokeWidth={1.8} />
                         </button>
 
-                        <button
-                            type="button"
-                            className="help-card"
-                            onClick={() => setSupportModalOpen(true)}
-                        >
-                            <div>
-                                <strong>{t.contactSupport}</strong>
-                                <span>{t.supportDescription}</span>
-                            </div>
-                            <ChevronRight size={19} strokeWidth={1.8} />
-                        </button>
+                        {!isAdmin && (
+                            <button
+                                type="button"
+                                className="help-card"
+                                onClick={() => setSupportModalOpen(true)}
+                            >
+                                <div>
+                                    <strong>{t.contactSupport}</strong>
+                                    <span>{t.supportDescription}</span>
+                                </div>
+                                <ChevronRight size={19} strokeWidth={1.8} />
+                            </button>
+                        )}
+
+                        {isAdmin && (
+                            <button
+                                type="button"
+                                className="help-card"
+                                onClick={() => navigate('/admin')}
+                            >
+                                <div>
+                                    <strong>{t.manageSupportTitle}</strong>
+                                    <span>{t.manageSupportDescription}</span>
+                                </div>
+                                <ChevronRight size={19} strokeWidth={1.8} />
+                            </button>
+                        )}
 
                         <button
                             type="button"
@@ -791,48 +829,50 @@ function Settings() {
                         </button>
                     </div>
 
-                    <div className="support-history">
-                        <h4>{t.yourMessages}</h4>
-                        {loadingMessages ? (
-                            <p className="settings-loading">{t.loadingMessages}</p>
-                        ) : myMessages.length === 0 ? (
-                            <p className="settings-loading">{t.noMessages}</p>
-                        ) : (
-                            <div className="support-list">
-                                {myMessages.map((msg) => (
-                                    <div key={msg.id} className="support-item-card">
-                                        <div className="support-item-head">
-                                            <strong>{msg.subject}</strong>
-                                            <span
-                                                className={`support-badge ${
-                                                    msg.status === 'Replied'
-                                                        ? 'is-replied'
-                                                        : 'is-open'
-                                                }`}
-                                            >
-                                                {msg.status === 'Replied'
-                                                    ? t.statusReplied
-                                                    : t.statusOpen}
-                                            </span>
-                                        </div>
-
-                                        <p className="support-item-body">{msg.message}</p>
-
-                                        {msg.adminReply ? (
-                                            <div className="support-reply-box">
-                                                <strong>{t.adminReplyLabel}:</strong>
-                                                <p>{msg.adminReply}</p>
+                    {!isAdmin && (
+                        <div className="support-history">
+                            <h4>{t.yourMessages}</h4>
+                            {loadingMessages ? (
+                                <p className="settings-loading">{t.loadingMessages}</p>
+                            ) : myMessages.length === 0 ? (
+                                <p className="settings-loading">{t.noMessages}</p>
+                            ) : (
+                                <div className="support-list">
+                                    {myMessages.map((msg) => (
+                                        <div key={msg.id} className="support-item-card">
+                                            <div className="support-item-head">
+                                                <strong>{msg.subject}</strong>
+                                                <span
+                                                    className={`support-badge ${
+                                                        msg.status === 'Replied'
+                                                            ? 'is-replied'
+                                                            : 'is-open'
+                                                    }`}
+                                                >
+                                                    {msg.status === 'Replied'
+                                                        ? t.statusReplied
+                                                        : t.statusOpen}
+                                                </span>
                                             </div>
-                                        ) : (
-                                            <small className="support-pending">
-                                                {t.pendingReply}
-                                            </small>
-                                        )}
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </div>
+
+                                            <p className="support-item-body">{msg.message}</p>
+
+                                            {msg.adminReply ? (
+                                                <div className="support-reply-box">
+                                                    <strong>{t.adminReplyLabel}:</strong>
+                                                    <p>{msg.adminReply}</p>
+                                                </div>
+                                            ) : (
+                                                <small className="support-pending">
+                                                    {t.pendingReply}
+                                                </small>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    )}
                 </>
             )}
         </div>
@@ -963,30 +1003,32 @@ function Settings() {
                         </button>
                     </div>
 
-                    <div className="settings-side-card support-card">
-                        <div className="settings-side-card-header">
-                            <span>{t.helpSupport}</span>
-                            <ArrowRight size={15} strokeWidth={1.8} />
-                        </div>
+                    {!isAdmin && (
+                        <div className="settings-side-card support-card">
+                            <div className="settings-side-card-header">
+                                <span>{t.helpSupport}</span>
+                                <ArrowRight size={15} strokeWidth={1.8} />
+                            </div>
 
-                        <button
-                            type="button"
-                            className="side-action-button"
-                            onClick={() => {
-                                setHelpView('menu');
-                                navigate('/settings/help');
-                                setSupportModalOpen(true);
-                            }}
-                        >
-                            <HelpCircle size={17} strokeWidth={1.8} />
-                            <span>{t.contactSupport}</span>
-                            <ArrowRight size={16} strokeWidth={1.8} />
-                        </button>
-                    </div>
+                            <button
+                                type="button"
+                                className="side-action-button"
+                                onClick={() => {
+                                    setHelpView('menu');
+                                    navigate('/settings/help');
+                                    setSupportModalOpen(true);
+                                }}
+                            >
+                                <HelpCircle size={17} strokeWidth={1.8} />
+                                <span>{t.contactSupport}</span>
+                                <ArrowRight size={16} strokeWidth={1.8} />
+                            </button>
+                        </div>
+                    )}
                 </aside>
             </div>
 
-            {supportModalOpen && (
+            {!isAdmin && supportModalOpen && (
                 <div
                     className="support-modal-backdrop"
                     role="dialog"

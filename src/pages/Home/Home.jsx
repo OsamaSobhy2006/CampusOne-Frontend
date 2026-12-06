@@ -1,4 +1,3 @@
-
 import { useLanguage } from "../../context/LanguageContext";
 import { Link } from "react-router";
 import "./Home.css";
@@ -17,6 +16,8 @@ import {
   Building2,
   Map,
   ShieldAlert,
+  Activity,
+  LayoutDashboard,
   MessageCircle,
   Settings,
 } from "lucide-react";
@@ -44,6 +45,8 @@ const translations = {
       manageRequests: "Manage Student Requests",
       campusMap: "Campus Map",
       emergency: "Emergency / SOS",
+      emergencyDashboard: "Emergency Dashboard",
+      adminDashboard: "Admin Dashboard",
       chat: "Chat",
       aiAssistant: "AI Assistant",
       settings: "Settings",
@@ -68,6 +71,8 @@ const translations = {
       manageRequests: "إدارة طلبات الطلاب",
       campusMap: "خريطة الحرم الجامعي",
       emergency: "الطوارئ / SOS",
+      emergencyDashboard: "لوحة الطوارئ",
+      adminDashboard: "لوحة الإدارة",
       chat: "المحادثات",
       aiAssistant: "المساعد الذكي",
       settings: "الإعدادات",
@@ -75,78 +80,120 @@ const translations = {
   },
 };
 
+const ALL_ROLES = ["Student", "Professor", "Staff", "Admin"];
+
 const routes = [
   {
     key: "announcements",
     path: "/announcements",
     icon: Megaphone,
     color: "orange",
+    roles: ALL_ROLES,
   },
   {
     key: "events",
     path: "/events",
     icon: CalendarDays,
     color: "blue",
+    roles: ALL_ROLES,
   },
   {
     key: "clubs",
     path: "/clubs",
     icon: UserCheck,
     color: "purple",
+    roles: ["Student", "Admin"],
   },
   {
     key: "studyGroups",
     path: "/study-groups",
     icon: Users,
     color: "green",
+    roles: ["Student", "Professor", "Admin"],
   },
   {
     key: "library",
     path: "/library",
     icon: BookOpen,
     color: "navy",
+    roles: ALL_ROLES,
   },
   {
     key: "marketplace",
     path: "/sales",
     icon: Store,
     color: "blue",
+    roles: ["Student", "Admin"],
   },
   {
     key: "lostFound",
     path: "/lost-found",
     icon: CircleHelp,
     color: "orange",
+    roles: ALL_ROLES,
+  },
+  {
+    key: "universityServices",
+    path: "/university-services",
+    icon: Building2,
+    color: "teal",
+    roles: ["Student"],
+  },
+  {
+    key: "manageRequests",
+    path: "/university-services/requests",
+    icon: Building2,
+    color: "teal",
+    roles: ["Admin"],
   },
   {
     key: "campusMap",
     path: "/campus-map",
     icon: Map,
     color: "purple",
+    roles: ALL_ROLES,
   },
   {
     key: "emergency",
     path: "/emergency",
     icon: ShieldAlert,
     color: "red",
+    roles: ALL_ROLES,
+  },
+  {
+    key: "emergencyDashboard",
+    path: "/emergency/dashboard",
+    icon: Activity,
+    color: "red",
+    roles: ["Staff", "Admin"],
+  },
+  {
+    key: "adminDashboard",
+    path: "/admin",
+    icon: LayoutDashboard,
+    color: "indigo",
+    roles: ["Admin"],
   },
   {
     key: "chat",
     path: "/chat",
     icon: MessageCircle,
     color: "green",
+    roles: ALL_ROLES,
   },
   {
     key: "aiAssistant",
     path: "/ai-assistant",
     icon: Sparkles,
     color: "indigo",
+    roles: ALL_ROLES,
   },
   {
     key: "settings",
     path: "/settings",
     icon: Settings,
     color: "navy",
+    roles: ALL_ROLES,
   },
 ];
 
@@ -158,9 +205,6 @@ const Home = () => {
   const ArrowIcon = isAr ? ArrowLeft : ArrowRight;
 
   const [user, setUser] = useState(null);
-
-  const isAdmin = hasAnyRole(["Admin"]);
-  const isStudent = hasAnyRole(["Student"]);
 
   useEffect(() => {
     let active = true;
@@ -184,28 +228,7 @@ const Home = () => {
     };
   }, []);
 
-  const visibleRoutes = [
-    ...routes,
-    ...(isAdmin
-      ? [
-          {
-            key: "manageRequests",
-            path: "/university-services/requests",
-            icon: Building2,
-            color: "teal",
-          },
-        ]
-      : isStudent
-        ? [
-            {
-              key: "universityServices",
-              path: "/university-services",
-              icon: Building2,
-              color: "teal",
-            },
-          ]
-        : []),
-  ];
+  const visibleRoutes = routes.filter((route) => hasAnyRole(route.roles));
 
   return (
     <div

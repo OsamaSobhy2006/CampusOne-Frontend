@@ -69,10 +69,30 @@ function getInitials(name = "") {
         .toUpperCase();
 }
 
-function formatMessageTime(date, language) {
-    if (!date) return "";
+function parseServerDate(date) {
+    if (!date) return null;
+    if (date instanceof Date) return date;
 
-    return new Date(date).toLocaleTimeString(
+    if (typeof date === "string") {
+        const trimmed = date.trim();
+        const hasTimezone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(trimmed);
+        const normalized =
+            /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(trimmed) &&
+            !hasTimezone
+                ? `${trimmed}Z`
+                : trimmed;
+
+        return new Date(normalized);
+    }
+
+    return new Date(date);
+}
+
+function formatMessageTime(date, language) {
+    const parsed = parseServerDate(date);
+    if (!parsed || Number.isNaN(parsed.getTime())) return "";
+
+    return parsed.toLocaleTimeString(
         language === "ar" ? "ar-EG" : "en-US",
         {
             hour: "numeric",
