@@ -86,8 +86,15 @@ function RemotePeerTile({ peerName, stream, isFullWidth }) {
   const videoRef = useRef(null);
 
   useEffect(() => {
-    if (videoRef.current && stream) {
-      videoRef.current.srcObject = stream;
+    const videoEl = videoRef.current;
+    if (!videoEl || !stream) return;
+
+    videoEl.srcObject = stream;
+    const playPromise = videoEl.play?.();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        // autoplay may wait for interaction if unmuted
+      });
     }
   }, [stream]);
 
@@ -144,6 +151,7 @@ const StudyRoomModal = ({ roomInfo, onClose }) => {
   const [isSharingScreen, setIsSharingScreen] = useState(false);
   const [isFullWidth, setIsFullWidth] = useState(false);
   const [statusText, setStatusText] = useState('Connecting to room...');
+  const [mediaNotice, setMediaNotice] = useState('');
 
   const currentUserName = getCurrentUserName();
 
@@ -214,8 +222,12 @@ const StudyRoomModal = ({ roomInfo, onClose }) => {
         activeStream.getTracks().forEach((track) => {
           pc.addTrack(track, activeStream);
         });
-      } else {
+      }
+
+      if (!pc.getTransceivers().some((t) => t.receiver?.track?.kind === 'video')) {
         pc.addTransceiver('video', { direction: 'sendrecv' });
+      }
+      if (!pc.getTransceivers().some((t) => t.receiver?.track?.kind === 'audio')) {
         pc.addTransceiver('audio', { direction: 'sendrecv' });
       }
 
@@ -263,29 +275,52 @@ const StudyRoomModal = ({ roomInfo, onClose }) => {
     if (!localVideoRef.current) return;
     if (localStreamRef.current) {
       localVideoRef.current.srcObject = localStreamRef.current;
+      localVideoRef.current.play?.().catch(() => {});
+    }
+  }, []);
+
+  const renegotiateWithPeers = useCallback(async () => {
+    const connection = connectionRef.current;
+    if (!connection || connection.state !== 'Connected') return;
+
+    for (const [peerId, pc] of peersRef.current.entries()) {
+      try {
+        if (pc.signalingState !== 'stable') continue;
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        await sendWebRtcOffer(connection, peerId, offer);
+      } catch (err) {
+        console.error(`Failed to renegotiate with peer ${peerId}:`, err);
+      }
     }
   }, []);
 
   const replaceOutgoingVideoTrack = useCallback(
     async (newVideoTrack) => {
-      const connection = connectionRef.current;
-      for (const [peerId, pc] of peersRef.current.entries()) {
-        const sender = pc.getSenders().find((s) => s.track && s.track.kind === 'video');
-        if (sender && newVideoTrack) {
-          await sender.replaceTrack(newVideoTrack);
-        } else if (newVideoTrack) {
-          const streamToUse = screenStreamRef.current || localStreamRef.current || new MediaStream([newVideoTrack]);
+      const streamToUse =
+        screenStreamRef.current ||
+        localStreamRef.current ||
+        (newVideoTrack ? new MediaStream([newVideoTrack]) : null);
+
+      for (const pc of peersRef.current.values()) {
+        const videoTransceiver = pc
+          .getTransceivers()
+          .find((t) => t.receiver?.track?.kind === 'video');
+        const sender =
+          videoTransceiver?.sender ||
+          pc.getSenders().find((s) => s.track?.kind === 'video');
+
+        if (sender) {
+          await sender.replaceTrack(newVideoTrack || null);
+        } else if (newVideoTrack && streamToUse) {
           pc.addTrack(newVideoTrack, streamToUse);
-          if (connection?.state === 'Connected') {
-            const offer = await pc.createOffer();
-            await pc.setLocalDescription(offer);
-            await sendWebRtcOffer(connection, peerId, offer);
-          }
         }
       }
+
       syncLocalPreview();
+      await renegotiateWithPeers();
     },
-    [syncLocalPreview]
+    [renegotiateWithPeers, syncLocalPreview]
   );
 
   const toggleMic = () => {
@@ -295,10 +330,45 @@ const StudyRoomModal = ({ roomInfo, onClose }) => {
     setIsMicOn(audioTrack.enabled);
   };
 
-  const toggleCamera = () => {
+  const toggleCamera = async () => {
     if (isSharingScreen) return;
-    const videoTrack = localStreamRef.current?.getVideoTracks()[0];
-    if (!videoTrack) return;
+    setMediaNotice('');
+
+    let videoTrack = localStreamRef.current?.getVideoTracks()[0];
+
+    if (!videoTrack) {
+      try {
+        const camStream = await navigator.mediaDevices.getUserMedia({
+          video: true,
+          audio: false,
+        });
+        videoTrack = camStream.getVideoTracks()[0];
+        if (!videoTrack) return;
+
+        videoTrack.enabled = true;
+
+        if (!localStreamRef.current) {
+          localStreamRef.current = new MediaStream([videoTrack]);
+        } else {
+          localStreamRef.current.getVideoTracks().forEach((t) => t.stop());
+          localStreamRef.current.addTrack(videoTrack);
+        }
+
+        setIsCamOn(true);
+        await replaceOutgoingVideoTrack(videoTrack);
+      } catch (err) {
+        console.error('Camera start failed:', err);
+        const busyOrDenied =
+          err?.name === 'NotReadableError' || err?.name === 'TrackStartError'
+            ? 'Camera is busy or used by another app/tab.'
+            : err?.name === 'NotAllowedError'
+              ? 'Camera permission was denied.'
+              : 'Unable to access camera.';
+        setMediaNotice(busyOrDenied);
+      }
+      return;
+    }
+
     videoTrack.enabled = !videoTrack.enabled;
     setIsCamOn(videoTrack.enabled);
     syncLocalPreview();
@@ -325,6 +395,7 @@ const StudyRoomModal = ({ roomInfo, onClose }) => {
     }
 
     try {
+      setMediaNotice('');
       const displayStream = await navigator.mediaDevices.getDisplayMedia({
         video: true,
         audio: false,
@@ -379,44 +450,23 @@ const StudyRoomModal = ({ roomInfo, onClose }) => {
 
       let mediaError = '';
       try {
-        const mediaStream = await navigator.mediaDevices.getUserMedia({
-          video: true,
+        const audioStream = await navigator.mediaDevices.getUserMedia({
+          video: false,
           audio: true,
         });
-
-        mediaStream.getAudioTracks().forEach((track) => {
-          track.enabled = false;
-        });
-        mediaStream.getVideoTracks().forEach((track) => {
+        audioStream.getAudioTracks().forEach((track) => {
           track.enabled = false;
         });
 
         if (cancelled) {
-          mediaStream.getTracks().forEach((t) => t.stop());
+          audioStream.getTracks().forEach((t) => t.stop());
           return;
         }
 
-        localStreamRef.current = mediaStream;
-        if (localVideoRef.current) {
-          localVideoRef.current.srcObject = mediaStream;
-        }
-      } catch (mediaErr) {
-        try {
-          const audioOnlyStream = await navigator.mediaDevices.getUserMedia({
-            video: false,
-            audio: true,
-          });
-          audioOnlyStream.getAudioTracks().forEach((track) => {
-            track.enabled = false;
-          });
-          if (!cancelled) {
-            localStreamRef.current = audioOnlyStream;
-            mediaError = 'Camera busy/unavailable, audio ready';
-          }
-        } catch {
-          console.warn('Media device error:', mediaErr);
-          mediaError = 'Mic/Camera unavailable or permission denied';
-        }
+        localStreamRef.current = audioStream;
+      } catch (audioErr) {
+        console.warn('Audio device error:', audioErr);
+        mediaError = 'Mic unavailable or permission denied';
       }
 
       if (cancelled) return;
@@ -554,6 +604,7 @@ const StudyRoomModal = ({ roomInfo, onClose }) => {
           </h2>
           <p style={{ margin: '4px 0 0', fontSize: '0.8rem', color: '#94a3b8' }}>
             {statusText}
+            {mediaNotice ? ` • ${mediaNotice}` : ''}
             {remoteStreams.length === 0 ? ' • Waiting for classmates to join...' : ''}
           </p>
         </div>
